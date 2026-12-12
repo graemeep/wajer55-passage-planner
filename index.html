@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wajer 55 Passage Planner & Fuel Optimizer — Monaco to Naples</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Leaflet Interactive Map & Google Maps Hybrid Tiles -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bridge: {
+              bg: '#0B1120',
+              panel: '#111827',
+              card: '#162033',
+              border: '#1E293B',
+              cyan: '#38BDF8',
+              amber: '#F59E0B',
+              emerald: '#10B981',
+              coral: '#F43F5E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom marine glass-bridge range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+    .dark input[type="range"]::-webkit-slider-runnable-track {
+      background: rgba(56, 189, 248, 0.2);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #38BDF8;
+      border: 2px solid #0B1120;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7DD3FC;
+    }
+    input[type="range"]:focus {
+      outline: none;
+    }
+
+    /* Subtle glass panel depth */
+    .bridge-glass {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Custom scrollbar for sleek bridge aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.5);
+    }
+
+    /* Interactive Map Dark Mode & Custom Pin Aesthetics */
+    .leaflet-container {
+      font-family: 'Inter', sans-serif !important;
+      background: #0B1120 !important;
+      z-index: 10;
+    }
+    .dark .leaflet-tile-pane {
+      filter: brightness(0.88) contrast(1.08);
+    }
+    .leaflet-popup-content-wrapper {
+      background: rgba(15, 23, 42, 0.95) !important;
+      color: #F1F5F9 !important;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px !important;
+      backdrop-filter: blur(8px);
+    }
+    .leaflet-popup-tip {
+      background: rgba(15, 23, 42, 0.95) !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-sky-500 selection:text-white">
+
+  <!-- Top Navigation / Glass Bridge Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/90 bg-white/85 dark:bg-[#0B1120]/90 bridge-glass">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Custom Wajer Yacht Bow Silhouette Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-blue-600/20 border border-sky-400/30 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-sky-400" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 20h23l3-6H11L3 20z" />
+            <path d="M13 14l3-4h6l2 4" />
+            <path d="M2 24c4 0 5-2 9-2s5 2 9 2 5-2 10-2" stroke-opacity="0.6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+              WAJER 55 <span class="text-sky-500 dark:text-sky-400 font-semibold">PASSAGE OPTIMIZER</span>
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+              TELEMETRY v2.6
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <span id="headerStartLabel">Port Hercule, Monaco</span>
+            <span class="text-sky-500">→</span>
+            <span id="headerEndLabel">Mergellina, Naples</span>
+            <span class="hidden sm:inline text-slate-400 dark:text-slate-600">•</span>
+            <span class="hidden sm:inline font-mono text-[11px]" id="headerEngineLabel">3× Volvo Penta D6-IPS650</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Header Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Quick Regime Status Pill -->
+        <div id="regimeBadge" class="px-3 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-2 transition-all">
+          <span id="regimeDot" class="w-2 h-2 rounded-full animate-pulse"></span>
+          <span id="regimeText">Planing Sweet Spot</span>
+        </div>
+
+        <!-- Reset Button -->
+        <button id="resetBtn" title="Reset all parameters to factory defaults" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-200/70 hover:bg-slate-300/70 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">
+          Reset
+        </button>
+
+        <!-- Light / Dark Theme Toggle -->
+        <button id="themeToggle" aria-label="Toggle color theme" class="p-2 rounded-xl bg-slate-200/70 hover:bg-slate-300/70 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT SIDEBAR: Interactive Bridge Controls (4 cols on lg) -->
+      <aside class="lg:col-span-4 xl:col-span-3 space-y-4">
+
+        <!-- Interactive Port & Map Passage Selector -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Passage Ports & Fuel Stops
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <button id="swapPortsBtn" title="Swap Departure & Destination" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-sky-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">
+                ⇄ Swap
+              </button>
+              <a id="openGoogleMapsExternal" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" title="Open route in Google Maps" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition">
+                Maps ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Departure Port Selector -->
+          <div>
+            <label for="startPortSelect" class="block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mb-1">
+              ● Departure Marina
+            </label>
+            <select id="startPortSelect" class="w-full rounded-xl bg-slate-100 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"></select>
+          </div>
+
+          <!-- Destination Port Selector -->
+          <div>
+            <label for="endPortSelect" class="block text-[11px] font-semibold text-rose-600 dark:text-rose-400 mb-1">
+              ● Destination Marina
+            </label>
+            <select id="endPortSelect" class="w-full rounded-xl bg-slate-100 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-rose-500"></select>
+          </div>
+
+          <!-- Editable Bunkering / Fuel Stops -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                ⛽ Bunkering Stops
+                <span id="fuelStopsModeBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-mono">AUTO</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <button id="resetAutoStopsBtn" type="button" class="hidden px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-sky-400 transition">
+                  Auto
+                </button>
+                <button id="addFuelStopBtn" type="button" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition">
+                  + Add Stop
+                </button>
+              </div>
+            </div>
+            <div id="fuelStopsList" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Sea State & Wind Conditions (Metocean Hydrodynamics) -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                🌊 Sea State & Wind Vector
+              </span>
+              <span class="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400" id="seaValue">+0% Burn</span>
+            </div>
+
+            <!-- Douglas Sea State Selector -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="seaStateSelect" class="text-xs font-medium text-slate-700 dark:text-slate-300">Douglas Sea State</label>
+                <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400" id="waveHeightReadout">0.0–0.1 m</span>
+              </div>
+              <select id="seaStateSelect" class="w-full rounded-xl bg-slate-100 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500">
+                <option value="0" selected>SS 0–1 • Calm / Rippled (0–0.1 m)</option>
+                <option value="2">SS 2 • Smooth Wavelets (0.1–0.5 m)</option>
+                <option value="3">SS 3 • Slight Chop (0.5–1.25 m)</option>
+                <option value="4">SS 4 • Moderate Swell (1.25–2.5 m)</option>
+                <option value="5">SS 5 • Rough Seas (2.5–4.0 m)</option>
+                <option value="6">SS 6 • Very Rough (4.0–6.0 m)</option>
+              </select>
+            </div>
+
+            <!-- True Wind Speed (Knots / Beaufort) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="windSpeedSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">True Wind Speed</label>
+                <span class="font-mono text-xs font-bold text-sky-600 dark:text-sky-400" id="windSpeedValue">5 kts (BF 2)</span>
+              </div>
+              <input id="windSpeedSlider" type="range" min="0" max="40" step="1" value="5" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+                <span>0 kts Calm</span>
+                <span>15 kts Fresh</span>
+                <span>30+ kts Gale</span>
+              </div>
+            </div>
+
+            <!-- True Wind Direction (Compass Azimuth 0-359°) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="windDirSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">True Wind From (Azimuth)</label>
+                <span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200" id="windDirValue">135° SE (Head)</span>
+              </div>
+              <input id="windDirSlider" type="range" min="0" max="355" step="5" value="135" class="w-full" />
+              <!-- Quick Relative Wind Angle Presets -->
+              <div class="grid grid-cols-5 gap-1 mt-1.5">
+                <button type="button" data-rel-wind="0" class="rel-wind-btn py-1 rounded-md text-[10px] font-mono font-semibold bg-slate-100 hover:bg-rose-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">Head</button>
+                <button type="button" data-rel-wind="45" class="rel-wind-btn py-1 rounded-md text-[10px] font-mono font-semibold bg-slate-100 hover:bg-amber-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">Bow</button>
+                <button type="button" data-rel-wind="90" class="rel-wind-btn py-1 rounded-md text-[10px] font-mono font-semibold bg-slate-100 hover:bg-sky-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">Beam</button>
+                <button type="button" data-rel-wind="135" class="rel-wind-btn py-1 rounded-md text-[10px] font-mono font-semibold bg-slate-100 hover:bg-emerald-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">Qtr</button>
+                <button type="button" data-rel-wind="180" class="rel-wind-btn py-1 rounded-md text-[10px] font-mono font-semibold bg-slate-100 hover:bg-emerald-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">Follow</button>
+              </div>
+            </div>
+
+            <!-- Hull & Payload Fouling Allowance -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="seaSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Payload & Fouling Trim</label>
+                <span class="font-mono text-xs font-semibold text-slate-600 dark:text-slate-400" id="payloadTrimValue">+0%</span>
+              </div>
+              <input id="seaSlider" type="range" min="0" max="15" step="1" value="0" class="w-full" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Scenario Presets -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Passage Profiles
+            </h2>
+            <span class="text-[11px] font-mono text-sky-600 dark:text-sky-400">1-Click Presets</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2" id="presetContainer">
+            <button data-preset="eco" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-emerald-500 transition">Eco Displacement</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Non-stop direct • ~44% fuel left</div>
+              </div>
+              <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">9.5 kts</span>
+            </button>
+
+            <button data-preset="hump" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-rose-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-rose-500 transition">Hump Trap Warning</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Pre-planing drag peak • Avoid</div>
+              </div>
+              <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">15.0 kts</span>
+            </button>
+
+            <button data-preset="sweet" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-sky-500/60 bg-sky-500/10 dark:bg-sky-500/10 transition flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-sky-700 dark:text-sky-300">Planing Sweet Spot ★</div>
+                <div class="text-[11px] text-sky-600/80 dark:text-sky-400/80">Peak hull efficiency • 1 stop</div>
+              </div>
+              <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-sky-500 text-slate-950">24.5 kts</span>
+            </button>
+
+            <button data-preset="catalogue" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-amber-500 transition">Catalogue Cruise</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Fast 1-stop passage (~14h 30m)</div>
+              </div>
+              <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">28.0 kts</span>
+            </button>
+
+            <button data-preset="wot" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-purple-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-purple-400 transition">Full Throttle (WOT)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Max speed • Forces 2nd stop</div>
+              </div>
+              <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">38.0 kts</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Throttle & Propulsion Parameters -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm space-y-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Propulsion & Throttle
+          </h2>
+
+          <!-- Target Cruise Speed -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="speedSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Target Cruise Speed</label>
+              <span class="font-mono text-sm font-bold text-sky-600 dark:text-sky-400" id="speedValue">24.5 kts</span>
+            </div>
+            <input id="speedSlider" type="range" min="8.0" max="38.0" step="0.5" value="24.5" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+              <span>8.0 kts</span>
+              <span>23.0 kts</span>
+              <span id="maxSpeedTick">38.0 kts</span>
+            </div>
+          </div>
+
+          <!-- Engine Package Selector -->
+          <div>
+            <label for="engineSelect" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+              Engine Package
+            </label>
+            <select id="engineSelect" class="w-full rounded-xl bg-slate-100 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500">
+              <option value="ips650" selected>3× Volvo Penta D6-IPS650 (480 hp)</option>
+              <option value="ips600">3× Volvo Penta D6-IPS600 (440 hp)</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Tankage & Safety Reserve -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm space-y-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Fuel Tankage & Reserve
+          </h2>
+
+          <!-- Fuel Tank Capacity -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="tankSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Total Tank Capacity</label>
+              <span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200" id="tankValue">2,320 L</span>
+            </div>
+            <input id="tankSlider" type="range" min="1800" max="3000" step="20" value="2320" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+              <span>1,800 L</span>
+              <span>Std: 2,320 L</span>
+              <span>3,000 L</span>
+            </div>
+          </div>
+
+          <!-- Safety Fuel Reserve -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="reserveSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Offshore Safety Reserve</label>
+              <span class="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400" id="reserveValue">20% (464 L)</span>
+            </div>
+            <input id="reserveSlider" type="range" min="10" max="35" step="1" value="20" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+              <span>10% Min</span>
+              <span>20% Rec</span>
+              <span>35% Heavy</span>
+            </div>
+          </div>
+
+          <!-- Diesel Price -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="priceSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Marina Diesel Price</label>
+              <span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200" id="priceValue">€1.95 / L</span>
+            </div>
+            <input id="priceSlider" type="range" min="1.50" max="2.80" step="0.05" value="1.95" class="w-full" />
+          </div>
+        </section>
+
+        <!-- Route & Bunkering Logistics -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Route & Bunkering
+            </h2>
+            <div class="flex gap-1">
+              <button id="routeDirectBtn" title="Offshore Great-Circle marine track" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition">
+                Offshore
+              </button>
+              <button id="routeCoastalBtn" title="Adds +8% coastal waypoint routing factor" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-sky-400 transition">
+                Coastal +8%
+              </button>
+            </div>
+          </div>
+
+          <!-- Base Route Distance -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="distSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Base Passage Distance</label>
+              <span class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200" id="distValue">366 NM</span>
+            </div>
+            <input id="distSlider" type="range" min="15" max="1200" step="1" value="366" class="w-full" />
+          </div>
+
+          <!-- Detour per Stop -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="detourSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Detour per Refill Stop</label>
+              <span class="font-mono text-xs font-bold text-amber-600 dark:text-amber-400" id="detourValue">+8 NM</span>
+            </div>
+            <input id="detourSlider" type="range" min="0" max="20" step="1" value="8" class="w-full" />
+          </div>
+
+          <!-- Port & Bunkering Time per Stop -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="portTimeSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Port Time per Refill Stop</label>
+              <span class="font-mono text-xs font-bold text-amber-600 dark:text-amber-400" id="portTimeValue">70 min</span>
+            </div>
+            <input id="portTimeSlider" type="range" min="30" max="180" step="5" value="70" class="w-full" />
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT MAIN WORKSPACE: KPIs, Multi-Panel Telemetry Graph & Leg Table (8 cols on lg) -->
+      <div class="lg:col-span-8 xl:col-span-9 space-y-5">
+
+        <!-- Top 4 KPI Telemetry Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- KPI 1: Door-to-Door Time -->
+          <div class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Door-to-Door Time</span>
+              <span class="p-1.5 rounded-lg bg-sky-500/10 text-sky-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="kpiTotalTime">
+              16h 25m
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>Nav: <strong class="font-mono text-slate-700 dark:text-slate-300" id="kpiNavTime">15h 15m</strong></span>
+              <span>Port: <strong class="font-mono text-amber-600 dark:text-amber-400" id="kpiPortTime">+1h 10m</strong></span>
+            </div>
+          </div>
+
+          <!-- KPI 2: Total Fuel Consumed -->
+          <div class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Fuel Burn</span>
+              <span class="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M3 22V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path>
+                  <path d="M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2v0a2 2 0 0 0 2-2V9l-3-3"></path>
+                  <line x1="6" y1="10" x2="12" y2="10"></line>
+                </svg>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="kpiTotalFuel">2,233 L</span>
+              <span class="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400" id="kpiFuelCost">€4,354</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>Eff: <strong class="font-mono text-sky-600 dark:text-sky-400" id="kpiSpecificFuel">5.97 L/NM</strong></span>
+              <span>Flow: <strong class="font-mono text-slate-700 dark:text-slate-300" id="kpiHourlyFuel">146.3 L/h</strong></span>
+            </div>
+          </div>
+
+          <!-- KPI 3: Safe Range per Leg -->
+          <div class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Safe Leg Range</span>
+              <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 tracking-tight" id="kpiSafeRange">
+              311 NM
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>Usable: <strong class="font-mono text-slate-700 dark:text-slate-300" id="kpiUsableFuel">1,856 L</strong></span>
+              <span>Res: <strong class="font-mono text-slate-700 dark:text-slate-300" id="kpiReserveFuel">464 L</strong></span>
+            </div>
+          </div>
+
+          <!-- KPI 4: Refill Stops Required -->
+          <div class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Refill Stops</span>
+              <span class="p-1.5 rounded-lg bg-rose-500/10 text-rose-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="kpiStopsCount">1 Stop</span>
+              <span class="font-mono text-xs text-slate-500 dark:text-slate-400" id="kpiTotalDist">(374 NM)</span>
+            </div>
+            <div class="mt-2 text-xs font-medium text-sky-600 dark:text-sky-400 truncate" id="kpiStopPorts" title="Portoferraio (Elba)">
+              Via Portoferraio (Elba)
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Google Maps Chartplotter & Route Visualizer -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Interactive Google Maps Passage Chartplotter</span>
+                <span class="text-[11px] font-normal px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                  Live Great-Circle & Bunkering Legs
+                </span>
+              </h2>
+            </div>
+
+            <!-- Map Mode & Layer Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-[11px] font-medium">
+                <button id="mapClickStartBtn" class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition">
+                  Click: Start
+                </button>
+                <button id="mapClickFuelBtn" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-amber-400 transition">
+                  Click: +Fuel
+                </button>
+                <button id="mapClickEndBtn" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition">
+                  Click: Dest
+                </button>
+              </div>
+
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-[11px] font-medium">
+                <button id="mapLayerHybridBtn" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white font-semibold transition">
+                  Hybrid Sat
+                </button>
+                <button id="mapLayerRoadBtn" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition">
+                  Chart / Map
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Map Viewport -->
+          <div class="relative w-full h-[360px] sm:h-[400px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+            <div id="passageMap" class="w-full h-full"></div>
+
+            <!-- Floating Map Legend Overlay -->
+            <div class="absolute bottom-3 left-3 z-[400] rounded-xl bg-slate-900/90 text-slate-100 border border-slate-700/80 px-3 py-2 text-[11px] flex flex-wrap items-center gap-3 shadow-lg bridge-glass">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>Start</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Refuel Marina</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>Destination</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>≥100 yd Offshore WPT</span>
+              <span class="hidden sm:inline text-slate-400 font-mono" id="mapBearingBadge">HDG 134° • 366 NM</span>
+              <span class="text-sky-400 font-mono font-semibold" id="mapMetoceanBadge">SS 0–1 • Wind 5kt @ 135°</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Synchronized Multi-Panel Telemetry Chart -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Speed Envelope Telemetry & Bunkering Optimization Curve</span>
+                <span class="text-[11px] font-normal px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  Click anywhere on chart to set speed
+                </span>
+              </h2>
+            </div>
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-400 inline-block"></span>Door-to-Door Time</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t border-dashed border-slate-400 inline-block"></span>Pure Nav Time</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span>Total Fuel (L)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-400 inline-block"></span>Burn Rate (L/NM)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500 inline-block"></span>Refill Stops</span>
+            </div>
+          </div>
+
+          <!-- Responsive Interactive Canvas Wrapper -->
+          <div id="chartContainer" class="relative w-full h-[540px] sm:h-[580px] select-none">
+            <canvas id="telemetryCanvas" class="w-full h-full block rounded-xl cursor-crosshair"></canvas>
+
+            <!-- Floating Interactive Hover Tooltip -->
+            <div id="chartTooltip" class="pointer-events-none hidden absolute z-20 w-60 rounded-xl bg-slate-900/95 dark:bg-[#0B1120]/95 text-slate-100 border border-sky-500/40 p-3 shadow-2xl text-xs bridge-glass">
+              <div class="flex items-center justify-between border-b border-slate-700/80 pb-1.5 mb-2">
+                <span class="font-bold text-sky-400 font-mono text-sm" id="ttSpeed">24.5 kts</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300" id="ttRegime">Sweet Spot</span>
+              </div>
+              <div class="space-y-1 font-mono text-[11px]">
+                <div class="flex justify-between"><span class="text-slate-400">Door-to-Door:</span><span class="font-semibold text-white" id="ttTotalTime">16h 25m</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Pure Nav Time:</span><span class="text-slate-300" id="ttNavTime">15h 15m</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Total Fuel:</span><span class="font-semibold text-amber-400" id="ttFuel">2,233 L</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Efficiency:</span><span class="text-rose-400" id="ttSpecFuel">5.97 L/NM</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Refill Stops:</span><span class="font-semibold text-emerald-400" id="ttStops">1 Stop</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Est. Fuel Cost:</span><span class="text-slate-200" id="ttCost">€4,354</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Leg-by-Leg Passage & Bunkering Breakdown Table -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+                Leg-by-Leg Passage Plan & Bunkering Schedule
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400" id="tableSubtitle">
+                Assumes full tank departure from Port Hercule (Monaco) and top-off to 100% capacity at each scheduled fuel dock.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                Total Distance: <strong id="tableTotalDist">374 NM</strong>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                Arrival Fuel: <strong id="tableFinalFuel">1,203 L (52%)</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-2.5 px-3">Leg</th>
+                  <th class="py-2.5 px-3">Departure → Arrival</th>
+                  <th class="py-2.5 px-3 text-right">Distance</th>
+                  <th class="py-2.5 px-3 text-right">Nav Time</th>
+                  <th class="py-2.5 px-3 text-right">Fuel Burned</th>
+                  <th class="py-2.5 px-3 text-right">Arrival Fuel</th>
+                  <th class="py-2.5 px-3 text-right">Refuel Uplift</th>
+                  <th class="py-2.5 px-3 text-right">Port Delay</th>
+                </tr>
+              </thead>
+              <tbody id="legsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Practical Italian Marina Bunkering Note -->
+          <div class="mt-4 rounded-xl bg-amber-500/10 border border-amber-500/25 p-3.5 flex items-start gap-3">
+            <div class="p-1.5 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <div class="text-xs text-slate-700 dark:text-slate-300 space-y-1">
+              <div class="font-semibold text-amber-800 dark:text-amber-300">
+                Tyrrhenian Bunkering & Marina Operations Advisory
+              </div>
+              <p class="leading-relaxed text-slate-600 dark:text-slate-400">
+                • <strong>Midday Siesta Closure:</strong> Most Italian marina fuel quays (including Portoferraio, Cala Galera, and Riva di Traiano) close strictly between <strong>12:30 and 15:30</strong>, and shut down after <strong>18:30–19:00</strong>. Time your departure from Monaco (ideally 06:00–06:30) to clear the fuel dock before noon.<br/>
+                • <strong>VHF & High-Flow Nozzles:</strong> Hail the marina fuel berth on <strong>VHF Ch. 09</strong> (or Ch. 74 at Cala Galera) 15 minutes prior to arrival and request the <em>high-flow commercial diesel pump</em> (120–150 L/min) to keep bunkering turnarounds under 70 minutes.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * WAJER 55 PASSAGE PLANNER & FUEL OPTIMIZER (MONACO -> NAPLES)
+     * Hydrodynamic & Passage Physics Engine + Multi-Panel Telemetry Renderer
+     */
+
+    // 1. Engine Hydrodynamic Curves (Speed in knots -> Base Fuel Flow in L/h)
+    const ENGINE_DATA = {
+      ips650: {
+        name: '3× Volvo Penta D6-IPS650 (480 hp)',
+        shortName: '3× IPS650 (480 hp)',
+        maxSpeed: 38.0,
+        anchors: [
+          [8.0, 25],
+          [10.0, 38],
+          [12.0, 65],
+          [14.0, 102],
+          [16.0, 118],
+          [18.0, 122],
+          [20.0, 126],
+          [22.0, 132],
+          [24.0, 143],
+          [25.0, 150],
+          [28.0, 180],
+          [30.0, 205],
+          [32.0, 230],
+          [34.0, 254],
+          [36.0, 276],
+          [38.0, 298]
+        ]
+      },
+      ips600: {
+        name: '3× Volvo Penta D6-IPS600 (440 hp)',
+        shortName: '3× IPS600 (440 hp)',
+        maxSpeed: 35.0,
+        anchors: [
+          [8.0, 23],
+          [10.0, 35],
+          [12.0, 60],
+          [14.0, 95],
+          [16.0, 110],
+          [18.0, 113],
+          [20.0, 117],
+          [22.0, 122],
+          [24.0, 132],
+          [25.0, 138],
+          [28.0, 166],
+          [30.0, 190],
+          [32.0, 215],
+          [35.0, 252]
+        ]
+      }
+    };
+
+    // 1B. Mediterranean Marinas & Bunkering Hubs Database
+    const MED_PORTS = [
+      { id: 'barcelona', name: 'Port Vell, Barcelona', short: 'Barcelona', lat: 41.3765, lng: 2.1852, bunkering: true },
+      { id: 'palma', name: 'Club de Mar, Palma de Mallorca', short: 'Palma', lat: 39.5535, lng: 2.6265, bunkering: true },
+      { id: 'ibiza', name: 'Marina Ibiza, Ibiza', short: 'Ibiza', lat: 38.9125, lng: 1.4452, bunkering: true },
+      { id: 'marseille', name: 'Vieux-Port, Marseille', short: 'Marseille', lat: 43.2951, lng: 5.3744, bunkering: true },
+      { id: 'sanary', name: 'Port de Sanary-sur-Mer', short: 'Sanary-sur-Mer', lat: 43.1169, lng: 5.7994, bunkering: true },
+      { id: 'porquerolles', name: 'Île de Porquerolles (Le Porquerollais)', short: 'Porquerolles', lat: 43.0014, lng: 6.2031, bunkering: false },
+      { id: 'portcros', name: 'Île de Port-Cros (Port-Man / Village)', short: 'Port-Cros', lat: 43.0069, lng: 6.3842, bunkering: false },
+      { id: 'pampelonne', name: 'Pampelonne Beach, Saint-Tropez', short: 'Pampelonne Beach', lat: 43.2261, lng: 6.6664, bunkering: false },
+      { id: 'sttropez', name: 'Port de Saint-Tropez', short: 'Saint-Tropez', lat: 43.2727, lng: 6.6386, bunkering: true },
+      { id: 'cannes', name: 'Vieux Port de Cannes', short: 'Cannes', lat: 43.5503, lng: 7.0132, bunkering: true },
+      { id: 'antibes', name: 'Port Vauban, Antibes', short: 'Antibes', lat: 43.5847, lng: 7.1278, bunkering: true },
+      { id: 'capferrat', name: 'Port de Saint-Jean-Cap-Ferrat', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6881, lng: 7.3339, bunkering: true },
+      { id: 'monaco', name: 'Port Hercule, Monaco', short: 'Monaco', lat: 43.7347, lng: 7.4239, bunkering: true },
+      { id: 'sanremo', name: 'Portosole, Sanremo', short: 'Sanremo', lat: 43.8169, lng: 7.7891, bunkering: true },
+      { id: 'genoa', name: 'Marina Porto Antico, Genoa', short: 'Genoa', lat: 44.4072, lng: 8.9261, bunkering: true },
+      { id: 'portofino', name: 'Marina di Portofino', short: 'Portofino', lat: 44.3033, lng: 9.2106, bunkering: false },
+      { id: 'laspezia', name: 'Porto Mirabello, La Spezia', short: 'La Spezia', lat: 44.1014, lng: 9.8286, bunkering: true },
+      { id: 'viareggio', name: 'Porto di Viareggio', short: 'Viareggio', lat: 43.8647, lng: 10.2367, bunkering: true },
+      { id: 'livorno', name: 'Porto Mediceo, Livorno', short: 'Livorno', lat: 43.5494, lng: 10.3031, bunkering: true },
+      { id: 'calvi', name: 'Port de Plaisance, Calvi (Corsica)', short: 'Calvi', lat: 42.5661, lng: 8.7592, bunkering: true },
+      { id: 'elba', name: 'Portoferraio, Elba', short: 'Portoferraio (Elba)', lat: 42.8122, lng: 10.3311, bunkering: true },
+      { id: 'puntaala', name: 'Marina di Punta Ala', short: 'Punta Ala', lat: 42.8058, lng: 10.7364, bunkering: true },
+      { id: 'bonifacio', name: 'Port de Bonifacio (Corsica)', short: 'Bonifacio', lat: 41.3872, lng: 9.1569, bunkering: true },
+      { id: 'portocervo', name: 'Marina di Porto Cervo (Sardinia)', short: 'Porto Cervo', lat: 41.1353, lng: 9.5356, bunkering: true },
+      { id: 'argentario', name: 'Marina di Cala Galera (Argentario)', short: 'Cala Galera', lat: 42.4086, lng: 11.2094, bunkering: true },
+      { id: 'civitavecchia', name: 'Riva di Traiano (Civitavecchia)', short: 'Riva di Traiano', lat: 42.0672, lng: 11.8161, bunkering: true },
+      { id: 'ostia', name: 'Porto Turistico di Roma (Ostia)', short: 'Ostia (Rome)', lat: 41.7375, lng: 12.2489, bunkering: true },
+      { id: 'gaeta', name: 'Base Nautica Flavio Gioia, Gaeta', short: 'Gaeta', lat: 41.2131, lng: 13.5758, bunkering: true },
+      { id: 'ischia', name: 'Porto d’Ischia', short: 'Ischia', lat: 40.7458, lng: 13.9436, bunkering: true },
+      { id: 'naples', name: 'Porto di Mergellina, Naples', short: 'Naples', lat: 40.8247, lng: 14.2225, bunkering: true },
+      { id: 'capri', name: 'Marina Grande, Capri', short: 'Capri', lat: 40.5553, lng: 14.2422, bunkering: true },
+      { id: 'amalfi', name: 'Porto Turistico di Amalfi', short: 'Amalfi', lat: 40.6319, lng: 14.6022, bunkering: true },
+      { id: 'palermo', name: 'Marina Villa Igiea, Palermo', short: 'Palermo', lat: 38.1444, lng: 13.3711, bunkering: true }
+    ];
+
+    // 1C. Mediterranean Coastline & Island Landmass Polygons (100-yard / 0.05 NM Minimum Shoreline Buffer)
+    const MIN_SHORE_CLEARANCE_NM = 0.05; // 100 yards = 300 ft ≈ 0.0494 NM (rounded to 0.05 NM safe buffer)
+
+    const LAND_POLYGONS = [
+      // Mainland Spain / France / Liguria / Tuscany / Lazio / Campania / Calabria
+      [
+        [40.5, 0.5], [41.37, 2.15], [41.9, 3.18], [42.45, 3.17], [43.30, 3.55],
+        [43.32, 5.36], [43.08, 5.92], [43.16, 6.53], [43.28, 6.63], [43.42, 6.78],
+        [43.55, 7.01], [43.58, 7.13], [43.68, 7.33], [43.74, 7.42], [43.82, 7.79],
+        [44.12, 8.28], [44.41, 8.92], [44.30, 9.21], [44.10, 9.83], [43.86, 10.24],
+        [43.55, 10.30], [42.93, 10.52], [42.81, 10.74], [42.40, 11.12], [42.40, 11.21],
+        [42.06, 11.82], [41.73, 12.25], [41.45, 12.63], [41.22, 13.08], [41.21, 13.58],
+        [40.82, 14.22], [40.58, 14.34], [40.63, 14.60], [40.00, 15.28], [38.90, 16.10],
+        [38.10, 15.65], [41.50, 16.50], [45.50, 13.50], [46.50, 6.00], [42.50, 0.50]
+      ],
+      // Corsica
+      [
+        [43.01, 9.35], [42.70, 9.48], [42.10, 9.56], [41.38, 9.22], [41.39, 9.14],
+        [41.58, 8.80], [42.05, 8.62], [42.57, 8.75], [42.73, 9.15]
+      ],
+      // Sardinia
+      [
+        [41.25, 9.25], [41.13, 9.55], [40.60, 9.75], [39.90, 9.70], [39.12, 9.53],
+        [38.88, 8.86], [39.15, 8.38], [40.05, 8.43], [40.96, 8.21], [41.15, 8.85]
+      ],
+      // Elba Island
+      [
+        [42.86, 10.33], [42.82, 10.44], [42.73, 10.41], [42.74, 10.12], [42.81, 10.11], [42.82, 10.31]
+      ],
+      // Capraia Island
+      [
+        [43.07, 9.81], [43.05, 9.85], [43.00, 9.83], [43.02, 9.79]
+      ],
+      // Giglio Island
+      [
+        [42.39, 10.89], [42.36, 10.92], [42.32, 10.91], [42.35, 10.87]
+      ],
+      // Ponza & Palmarola
+      [
+        [40.94, 12.97], [40.89, 12.96], [40.88, 12.94], [40.93, 12.95]
+      ],
+      // Ischia Island
+      [
+        [40.76, 13.94], [40.73, 13.96], [40.70, 13.90], [40.74, 13.86]
+      ],
+      // Capri Island
+      [
+        [40.56, 14.26], [40.54, 14.25], [40.54, 14.20], [40.56, 14.21]
+      ],
+      // Sicily
+      [
+        [38.26, 15.64], [37.50, 15.10], [36.68, 15.12], [37.10, 13.85], [37.78, 12.43],
+        [38.18, 12.73], [38.15, 13.37], [38.05, 14.10], [38.22, 15.22]
+      ],
+      // Mallorca (Balearics)
+      [
+        [39.96, 3.21], [39.65, 3.47], [39.26, 3.05], [39.53, 2.60], [39.58, 2.35], [39.88, 2.85]
+      ],
+      // Ibiza & Formentera
+      [
+        [39.11, 1.52], [38.90, 1.46], [38.84, 1.38], [38.98, 1.22], [39.08, 1.35]
+      ]
+    ];
+
+    // Safe Offshore Approach Waypoints (at least 100 yards / 0.3–1.2 NM outside harbor breakwaters)
+    const PORT_APPROACH_GATEWAYS = {
+      barcelona: [41.365, 2.205],
+      palma: [39.535, 2.630],
+      ibiza: [38.898, 1.455],
+      marseille: [43.285, 5.340],
+      sanary: [43.105, 5.788],
+      porquerolles: [43.012, 6.202],
+      portcros: [43.015, 6.378],
+      pampelonne: [43.226, 6.682],
+      sttropez: [43.285, 6.645],
+      cannes: [43.535, 7.015],
+      antibes: [43.580, 7.145],
+      capferrat: [43.675, 7.345],
+      monaco: [43.728, 7.438],
+      sanremo: [43.805, 7.795],
+      genoa: [44.385, 8.920],
+      portofino: [44.295, 9.222],
+      laspezia: [44.045, 9.855],
+      viareggio: [43.860, 10.215],
+      livorno: [43.545, 10.280],
+      calvi: [42.580, 8.765],
+      elba: [42.825, 10.340],
+      puntaala: [42.802, 10.715],
+      bonifacio: [41.375, 9.145],
+      portocervo: [41.142, 9.555],
+      argentario: [42.395, 11.225],
+      civitavecchia: [42.055, 11.795],
+      ostia: [41.725, 12.225],
+      gaeta: [41.195, 13.595],
+      ischia: [40.760, 13.950],
+      naples: [40.810, 14.230],
+      capri: [40.568, 14.245],
+      amalfi: [40.618, 14.605],
+      palermo: [38.150, 13.390]
+    };
+
+    // Ray-casting point-in-polygon test
+    function isPointInPolygon(lat, lng, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const yi = poly[i][0], xi = poly[i][1];
+        const yj = poly[j][0], xj = poly[j][1];
+        const intersect = ((yi > lat) !== (yj > lat)) &&
+          (lng < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    // Minimum distance in Nautical Miles from (lat, lng) to a polygon edge segment
+    function pointToSegmentDistNM(lat, lng, p1, p2) {
+      const cosLat = Math.cos((lat * Math.PI) / 180);
+      const ax = p1[1] * cosLat, ay = p1[0];
+      const bx = p2[1] * cosLat, by = p2[0];
+      const px = lng * cosLat, py = lat;
+
+      const abx = bx - ax, aby = by - ay;
+      const abLenSq = abx * abx + aby * aby;
+      let t = abLenSq === 0 ? 0 : ((px - ax) * abx + (py - ay) * aby) / abLenSq;
+      t = Math.max(0, Math.min(1, t));
+
+      const projLng = (ax + t * abx) / (cosLat || 1e-6);
+      const projLat = ay + t * aby;
+      return calcGeodesicNM(lat, lng, projLat, projLng);
+    }
+
+    // Returns true if coordinate is on land OR within 100 yards (0.05 NM) of any coastline
+    function isGroundedOrTooCloseToShore(lat, lng, minClearanceNM = MIN_SHORE_CLEARANCE_NM) {
+      for (const poly of LAND_POLYGONS) {
+        if (isPointInPolygon(lat, lng, poly)) return true;
+        for (let i = 0; i < poly.length; i++) {
+          const p1 = poly[i];
+          const p2 = poly[(i + 1) % poly.length];
+          if (pointToSegmentDistNM(lat, lng, p1, p2) < minClearanceNM) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Checks if a straight leg between two marine points stays >= 100 yards offshore along its entire length
+    function isLegClearOfLand(pA, pB, minClearanceNM = MIN_SHORE_CLEARANCE_NM) {
+      const dist = calcGeodesicNM(pA[0], pA[1], pB[0], pB[1]);
+      const steps = Math.max(12, Math.ceil(dist / 2.5));
+      for (let s = 1; s < steps; s++) {
+        const f = s / steps;
+        const lat = pA[0] + f * (pB[0] - pA[0]);
+        const lng = pA[1] + f * (pB[1] - pA[1]);
+        if (isGroundedOrTooCloseToShore(lat, lng, minClearanceNM)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    // Generates a safe harbour approach/departure gateway >= 100 yards (0.25 NM) offshore
+    function getSafeHarbourGateway(node) {
+      if (node.id && PORT_APPROACH_GATEWAYS[node.id]) {
+        return PORT_APPROACH_GATEWAYS[node.id];
+      }
+      // If custom pin is already >= 0.25 NM offshore, it can be used directly
+      if (!isGroundedOrTooCloseToShore(node.lat, node.lng, 0.25)) {
+        return [node.lat, node.lng];
+      }
+      // Radial sea-search around coastal custom pin to find nearest open water >= 100 yards offshore
+      for (let radiusNM = 0.15; radiusNM <= 4.0; radiusNM += 0.15) {
+        const dLat = radiusNM / 60;
+        const dLng = radiusNM / (60 * Math.cos((node.lat * Math.PI) / 180));
+        for (let deg = 0; deg < 360; deg += 15) {
+          const rad = (deg * Math.PI) / 180;
+          const candLat = node.lat + Math.sin(rad) * dLat;
+          const candLng = node.lng + Math.cos(rad) * dLng;
+          if (!isGroundedOrTooCloseToShore(candLat, candLng, 0.15)) {
+            return [candLat, candLng];
+          }
+        }
+      }
+      return [node.lat, node.lng];
+    }
+
+    // Recursively bends a leg seaward around headlands, peninsulas, and islands to maintain >= 100 yards shore clearance
+    function computeSafeSeaWaypoints(pStart, pEnd, depth = 0) {
+      if (depth > 4 || isLegClearOfLand(pStart, pEnd, MIN_SHORE_CLEARANCE_NM)) {
+        return [];
+      }
+
+      const midLat = (pStart[0] + pEnd[0]) / 2;
+      const midLng = (pStart[1] + pEnd[1]) / 2;
+      const dx = pEnd[1] - pStart[1];
+      const dy = pEnd[0] - pStart[0];
+      const segLen = Math.hypot(dx, dy) || 1e-6;
+      // Unit perpendicular vectors (left and right of track)
+      const perp1 = [-dy / segLen, dx / segLen];
+      const perp2 = [dy / segLen, -dx / segLen];
+
+      let bestBypass = null;
+      let bestTotalDist = Infinity;
+
+      // Search progressively wider offshore bypass offsets (from 2 NM up to 75 NM) on both sides
+      for (let offsetNM = 2; offsetNM <= 75; offsetNM += 2.5) {
+        const offsetDeg = offsetNM / 60;
+        for (const [py, px] of [perp1, perp2]) {
+          const cand = [midLat + py * offsetDeg, midLng + px * offsetDeg];
+          if (isGroundedOrTooCloseToShore(cand[0], cand[1], 0.25)) continue;
+
+          const firstHalfOk = isLegClearOfLand(pStart, cand, MIN_SHORE_CLEARANCE_NM);
+          const secondHalfOk = isLegClearOfLand(cand, pEnd, MIN_SHORE_CLEARANCE_NM);
+          if (firstHalfOk && secondHalfOk) {
+            const d =
+              calcGeodesicNM(pStart[0], pStart[1], cand[0], cand[1]) +
+              calcGeodesicNM(cand[0], cand[1], pEnd[0], pEnd[1]);
+            if (d < bestTotalDist) {
+              bestTotalDist = d;
+              bestBypass = cand;
+            }
+          }
+        }
+        if (bestBypass) break;
+      }
+
+      // Fallback if single bend cannot clear complex archipelago: pick clearest offshore midpoint & recurse
+      if (!bestBypass) {
+        for (let offsetNM = 5; offsetNM <= 90; offsetNM += 5) {
+          const offsetDeg = offsetNM / 60;
+          for (const [py, px] of [perp1, perp2]) {
+            const cand = [midLat + py * offsetDeg, midLng + px * offsetDeg];
+            if (!isGroundedOrTooCloseToShore(cand[0], cand[1], 0.5)) {
+              bestBypass = cand;
+              break;
+            }
+          }
+          if (bestBypass) break;
+        }
+      }
+
+      if (!bestBypass) return [];
+
+      const leftWpts = computeSafeSeaWaypoints(pStart, bestBypass, depth + 1);
+      const rightWpts = computeSafeSeaWaypoints(bestBypass, pEnd, depth + 1);
+      return [...leftWpts, bestBypass, ...rightWpts];
+    }
+
+    // Builds full safe marine path (Harbour Exit -> >=100yd Offshore Corridor -> Harbour Approach) & calculates true nautical distance
+    function buildSafeMarineLegTrack(fromNode, toNode) {
+      const startCoord = [fromNode.lat, fromNode.lng];
+      const endCoord = [toNode.lat, toNode.lng];
+      const startGate = getSafeHarbourGateway(fromNode);
+      const endGate = getSafeHarbourGateway(toNode);
+
+      const offshoreWaypoints = computeSafeSeaWaypoints(startGate, endGate, 0);
+
+      const fullTrack = [startCoord];
+      if (calcGeodesicNM(startCoord[0], startCoord[1], startGate[0], startGate[1]) > 0.03) {
+        fullTrack.push(startGate);
+      }
+      offshoreWaypoints.forEach((w) => fullTrack.push(w));
+      if (calcGeodesicNM(endGate[0], endGate[1], endCoord[0], endCoord[1]) > 0.03) {
+        fullTrack.push(endGate);
+      }
+      fullTrack.push(endCoord);
+
+      let totalNM = 0;
+      for (let i = 0; i < fullTrack.length - 1; i++) {
+        totalNM += calcGeodesicNM(
+          fullTrack[i][0],
+          fullTrack[i][1],
+          fullTrack[i + 1][0],
+          fullTrack[i + 1][1]
+        );
+      }
+
+      return {
+        track: fullTrack,
+        offshoreWaypoints,
+        safeDistanceNM: totalNM
+      };
+    }
+
+    // Geodesic Great-Circle Distance (Nautical Miles) & Initial Bearing
+    function calcGeodesicNM(lat1, lon1, lat2, lon2) {
+      const R_NM = 3440.065;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R_NM * c;
+    }
+
+    function calcInitialBearing(lat1, lon1, lat2, lon2) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const toDeg = (rad) => (rad * 180) / Math.PI;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      return (Math.round(toDeg(Math.atan2(y, x))) + 360) % 360;
+    }
+
+    // Find best real-world bunkering marinas evenly spaced along the selected passage
+    function findOptimalBunkeringPorts(startPoint, endPoint, stopsCount) {
+      if (stopsCount <= 0) return [];
+      const bunkeringHubs = MED_PORTS.filter(
+        (p) =>
+          p.bunkering &&
+          calcGeodesicNM(p.lat, p.lng, startPoint.lat, startPoint.lng) > 12 &&
+          calcGeodesicNM(p.lat, p.lng, endPoint.lat, endPoint.lng) > 12
+      );
+
+      const selected = [];
+      const usedIds = new Set();
+
+      for (let k = 1; k <= stopsCount; k++) {
+        const frac = k / (stopsCount + 1);
+        const targetLat = startPoint.lat + frac * (endPoint.lat - startPoint.lat);
+        const targetLng = startPoint.lng + frac * (endPoint.lng - startPoint.lng);
+
+        let bestHub = null;
+        let bestScore = Infinity;
+
+        for (const hub of bunkeringHubs) {
+          if (usedIds.has(hub.id)) continue;
+          const distToTarget = calcGeodesicNM(hub.lat, hub.lng, targetLat, targetLng);
+          const detour =
+            calcGeodesicNM(startPoint.lat, startPoint.lng, hub.lat, hub.lng) +
+            calcGeodesicNM(hub.lat, hub.lng, endPoint.lat, endPoint.lng) -
+            calcGeodesicNM(startPoint.lat, startPoint.lng, endPoint.lat, endPoint.lng);
+          const score = distToTarget + detour * 0.65;
+          if (score < bestScore) {
+            bestScore = score;
+            bestHub = hub;
+          }
+        }
+
+        if (bestHub) {
+          usedIds.add(bestHub.id);
+          selected.push(bestHub);
+        }
+      }
+
+      // Sort chronologically by distance from departure
+      selected.sort(
+        (a, b) =>
+          calcGeodesicNM(startPoint.lat, startPoint.lng, a.lat, a.lng) -
+          calcGeodesicNM(startPoint.lat, startPoint.lng, b.lat, b.lng)
+      );
+      return selected;
+    }
+
+    // 2. Application State
+    const DEFAULT_STATE = {
+      speed: 24.5,
+      engine: 'ips650',
+      tankCapacity: 2320,
+      reservePct: 20,
+      seaState: 0,       // Douglas Sea State 0..6
+      windSpeed: 5,      // True wind speed in knots
+      windDir: 135,      // True wind direction (coming FROM, 0-359°)
+      seaPenaltyPct: 0,  // Payload & hull fouling trim %
+      baseDistance: 366,
+      detourPerStop: 8,
+      portTimeMins: 70,
+      dieselPrice: 1.95,
+      startPortId: 'monaco',
+      endPortId: 'naples',
+      customStart: null,
+      customEnd: null,
+      manualStopIds: null, // null = Automatic optimal bunkering; Array of port IDs = User-edited stops
+      mapClickTarget: 'start',
+      mapLayer: 'hybrid'
+    };
+
+    let state = { ...DEFAULT_STATE };
+    let hoverSpeed = null;
+
+    // 2A. Metocean Hydrodynamic & Aerodynamic Physics Helper
+    const DOUGLAS_SEA_STATES = {
+      0: { label: 'SS 0–1 • Calm / Rippled', waveHeight: '0.0–0.1 m', baseDragPct: 0, speedLossFactor: 0.0 },
+      2: { label: 'SS 2 • Smooth Wavelets', waveHeight: '0.1–0.5 m', baseDragPct: 3, speedLossFactor: 0.015 },
+      3: { label: 'SS 3 • Slight Chop', waveHeight: '0.5–1.25 m', baseDragPct: 8, speedLossFactor: 0.04 },
+      4: { label: 'SS 4 • Moderate Swell', waveHeight: '1.25–2.5 m', baseDragPct: 16, speedLossFactor: 0.085 },
+      5: { label: 'SS 5 • Rough Seas', waveHeight: '2.5–4.0 m', baseDragPct: 26, speedLossFactor: 0.15 },
+      6: { label: 'SS 6 • Very Rough', waveHeight: '4.0–6.0 m', baseDragPct: 38, speedLossFactor: 0.24 }
+    };
+
+    function getBeaufortScale(windKts) {
+      if (windKts < 1) return 0;
+      if (windKts <= 3) return 1;
+      if (windKts <= 6) return 2;
+      if (windKts <= 10) return 3;
+      if (windKts <= 16) return 4;
+      if (windKts <= 21) return 5;
+      if (windKts <= 27) return 6;
+      if (windKts <= 33) return 7;
+      if (windKts <= 40) return 8;
+      return 9;
+    }
+
+    function getCompassOctant(deg) {
+      const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+    }
+
+    // Computes relative wind/wave angle (0° = Dead Head, 90° = Beam, 180° = Dead Following) & hydrodynamic penalty
+    function computeMetoceanEffects(headingDeg, cfg = state) {
+      const diff = Math.abs(((cfg.windDir - headingDeg + 540) % 360) - 180); // 0..180 deg
+      const cosAngle = Math.cos((diff * Math.PI) / 180); // +1 = Head, 0 = Beam, -1 = Following
+
+      let aspectLabel = 'Beam';
+      if (diff <= 25) aspectLabel = 'Head';
+      else if (diff <= 67.5) aspectLabel = 'Bow Qtr';
+      else if (diff <= 112.5) aspectLabel = 'Beam';
+      else if (diff <= 155) aspectLabel = 'Stern Qtr';
+      else aspectLabel = 'Following';
+
+      const ssInfo = DOUGLAS_SEA_STATES[cfg.seaState] || DOUGLAS_SEA_STATES[0];
+      // Directional wave drag multiplier: head/bow seas slam harder; following seas reduce wave resistance
+      const waveDirFactor = cosAngle >= 0 ? 1 + 0.45 * cosAngle : 1 + 0.35 * cosAngle;
+      const waveBurnPct = ssInfo.baseDragPct * waveDirFactor;
+
+      // Aerodynamic wind drag/push scales quadratically with true wind speed (reference 15 kts)
+      const windFactor = Math.pow(cfg.windSpeed / 15, 2);
+      const aeroBurnPct = (cosAngle >= 0 ? 4.5 : 3.2) * windFactor * cosAngle;
+
+      // Net fuel burn penalty % including hull fouling/payload trim
+      const netBurnPenaltyPct = Math.max(-12, waveBurnPct + aeroBurnPct + (cfg.seaPenaltyPct || 0));
+
+      // Speed-Over-Ground (SOG) wave/wind knock-down or surf assist
+      const waveSpeedLoss = ssInfo.speedLossFactor * (cosAngle >= 0 ? 1 + 0.35 * cosAngle : 0.45);
+      const windSpeedEffect = -0.018 * windFactor * cosAngle;
+      const sogMultiplier = Math.max(0.62, Math.min(1.06, 1 - waveSpeedLoss + windSpeedEffect));
+
+      return {
+        relativeAngleDeg: Math.round(diff),
+        aspectLabel,
+        netBurnPenaltyPct,
+        sogMultiplier
+      };
+    }
+
+    // 2B. Active Endpoint & Interpolation Helpers
+    function getActiveEndpoints() {
+      const startPort = MED_PORTS.find((p) => p.id === state.startPortId) || MED_PORTS[8];
+      const endPort = MED_PORTS.find((p) => p.id === state.endPortId) || MED_PORTS[25];
+      return {
+        start: state.customStart || startPort,
+        end: state.customEnd || endPort
+      };
+    }
+
+    function syncDistanceFromPorts(multiplier = 1.045) {
+      const { start, end } = getActiveEndpoints();
+      const safeLeg = buildSafeMarineLegTrack(start, end);
+      const computedNM = Math.max(15, Math.min(1200, Math.round(safeLeg.safeDistanceNM * multiplier)));
+      state.baseDistance = computedNM;
+      if (els.distSlider) els.distSlider.value = computedNM;
+    }
+
+    function interpolateFuelFlow(speed, anchors) {
+      if (speed <= anchors[0][0]) return anchors[0][1];
+      if (speed >= anchors[anchors.length - 1][0]) return anchors[anchors.length - 1][1];
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const [s0, f0] = anchors[i];
+        const [s1, f1] = anchors[i + 1];
+        if (speed >= s0 && speed <= s1) {
+          const t = (speed - s0) / (s1 - s0);
+          return f0 + t * (f1 - f0);
+        }
+      }
+      return anchors[0][1];
+    }
+
+    function formatHours(decimalHours) {
+      const totalMins = Math.round(decimalHours * 60);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${hrs}h ${mins.toString().padStart(2, '0')}m`;
+    }
+
+    // 4. Passage Physics & Automatic Bunkering Optimizer
+    function evaluateSpeed(speed, cfg = state) {
+      const { start, end } = getActiveEndpoints();
+      const passageHeading = calcInitialBearing(start.lat, start.lng, end.lat, end.lng);
+      const metocean = computeMetoceanEffects(passageHeading, cfg);
+
+      const engineCfg = ENGINE_DATA[cfg.engine];
+      const baseFlow = interpolateFuelFlow(speed, engineCfg.anchors);
+      const adjustedFlow = Math.max(12, baseFlow * (1 + metocean.netBurnPenaltyPct / 100));
+      const effectiveSOG = speed * metocean.sogMultiplier;
+      const specificFuel = adjustedFlow / effectiveSOG; // L/NM over ground
+
+      const reserveFuel = cfg.tankCapacity * (cfg.reservePct / 100);
+      const usableFuel = Math.max(100, cfg.tankCapacity - reserveFuel);
+      const safeRange = usableFuel / specificFuel; // Max safe NM per leg
+
+      const directSafeRoute = buildSafeMarineLegTrack(start, end);
+      const geoDirect = Math.max(1, directSafeRoute.safeDistanceNM);
+      const routeMultiplier = cfg.baseDistance / geoDirect;
+      const halfDetour = cfg.detourPerStop / 2;
+
+      // Helper to build leg array using real geographic waypoints along chosen passage
+      const buildCandidate = (stopsCount, waypointHubs) => {
+        const legs = [];
+        const nodes = [
+          { id: start.id, short: start.short, name: start.name, lat: start.lat, lng: start.lng },
+          ...waypointHubs.map((h) => ({ id: h.id, short: h.short, name: h.name, lat: h.lat, lng: h.lng })),
+          { id: end.id, short: end.short, name: end.name, lat: end.lat, lng: end.lng }
+        ];
+
+        for (let idx = 0; idx < nodes.length - 1; idx++) {
+          const fromNode = nodes[idx];
+          const toNode = nodes[idx + 1];
+          const safeLeg = buildSafeMarineLegTrack(fromNode, toNode);
+          const baseSegment = safeLeg.safeDistanceNM * routeMultiplier;
+          const entryDetour = idx < stopsCount ? halfDetour : 0;
+          const exitDetour = idx > 0 ? halfDetour : 0;
+          const legDist = baseSegment + entryDetour + exitDetour;
+          const legHeading = calcInitialBearing(fromNode.lat, fromNode.lng, toNode.lat, toNode.lng);
+          const legMet = computeMetoceanEffects(legHeading, cfg);
+
+          legs.push({
+            legNum: idx + 1,
+            from: fromNode.short,
+            to: toNode.short,
+            fromCoords: [fromNode.lat, fromNode.lng],
+            toCoords: [toNode.lat, toNode.lng],
+            safeTrack: safeLeg.track,
+            offshoreWaypoints: safeLeg.offshoreWaypoints,
+            distance: legDist,
+            legHeading,
+            legMet,
+            isStopArrival: idx < stopsCount
+          });
+        }
+
+        const maxLegDist = Math.max(...legs.map((l) => l.distance));
+        const feasible = maxLegDist <= safeRange + 0.01;
+        return {
+          stopsCount,
+          legs,
+          maxLegDist,
+          feasible,
+          portNames: waypointHubs.map((h) => h.short),
+          stopHubs: waypointHubs
+        };
+      };
+
+      let chosen = null;
+
+      // If user has manually edited fuel stops, evaluate their exact selected sequence
+      if (Array.isArray(cfg.manualStopIds)) {
+        const manualHubs = cfg.manualStopIds
+          .map((id) => MED_PORTS.find((p) => p.id === id))
+          .filter(Boolean);
+        chosen = buildCandidate(manualHubs.length, manualHubs);
+      } else {
+        // Candidate 0: Direct Non-Stop
+        chosen = buildCandidate(0, []);
+
+        // Try 1, 2, or 3 stops automatically selected along the chosen route
+        if (!chosen.feasible) {
+          for (let tryStops = 1; tryStops <= 3; tryStops++) {
+            const hubs = findOptimalBunkeringPorts(start, end, tryStops);
+            const cand = buildCandidate(hubs.length, hubs);
+            chosen = cand;
+            if (cand.feasible) break;
+          }
+        }
+      }
+
+      // Compute detailed fuel & timing per leg using leg-specific wind/wave heading
+      let currentTank = cfg.tankCapacity;
+      let totalDistance = 0;
+      let totalNavHours = 0;
+      let totalFuelBurned = 0;
+
+      chosen.legs.forEach((leg) => {
+        const legFlow = Math.max(12, baseFlow * (1 + leg.legMet.netBurnPenaltyPct / 100));
+        const legSOG = speed * leg.legMet.sogMultiplier;
+        const legSpecFuel = legFlow / legSOG;
+        const legHours = leg.distance / legSOG;
+        const legBurn = leg.distance * legSpecFuel;
+        const rawArrivalFuel = currentTank - legBurn;
+        const legShortfall = rawArrivalFuel < 0;
+        const legReserveWarning = !legShortfall && rawArrivalFuel < reserveFuel - 0.5;
+        const arrivalFuel = Math.max(0, rawArrivalFuel);
+        const arrivalPct = (arrivalFuel / cfg.tankCapacity) * 100;
+        const refuelUplift = leg.isStopArrival ? (cfg.tankCapacity - arrivalFuel) : 0;
+        const portDelayMins = leg.isStopArrival ? cfg.portTimeMins : 0;
+
+        leg.navHours = legHours;
+        leg.fuelBurn = legBurn;
+        leg.effectiveSOG = legSOG;
+        leg.arrivalFuel = arrivalFuel;
+        leg.arrivalPct = arrivalPct;
+        leg.refuelUplift = refuelUplift;
+        leg.portDelayMins = portDelayMins;
+        leg.legShortfall = legShortfall;
+        leg.legReserveWarning = legReserveWarning;
+
+        totalDistance += leg.distance;
+        totalNavHours += legHours;
+        totalFuelBurned += legBurn;
+
+        // Top off tank at fuel dock
+        currentTank = leg.isStopArrival ? cfg.tankCapacity : arrivalFuel;
+      });
+
+      const totalPortHours = (chosen.stopsCount * cfg.portTimeMins) / 60;
+      const totalDoorToDoorHours = totalNavHours + totalPortHours;
+      const totalCost = totalFuelBurned * cfg.dieselPrice;
+      const finalRemainingFuel = chosen.legs[chosen.legs.length - 1].arrivalFuel;
+      const finalRemainingPct = chosen.legs[chosen.legs.length - 1].arrivalPct;
+
+      // Determine hydrodynamic regime label
+      let regime = { label: 'Transition Cruise', color: 'amber' };
+      if (speed <= 10.8) {
+        regime = { label: 'Eco Displacement', color: 'emerald' };
+      } else if (speed >= 13.0 && speed <= 17.0) {
+        regime = { label: 'Planing Hump Trap', color: 'coral' };
+      } else if (speed >= 22.5 && speed <= 26.0) {
+        regime = { label: 'Planing Sweet Spot', color: 'cyan' };
+      } else if (speed > 26.0 && speed <= 32.5) {
+        regime = { label: 'Fast Planing Cruise', color: 'sky' };
+      } else if (speed > 32.5) {
+        regime = { label: 'High-Speed / WOT', color: 'purple' };
+      }
+
+      return {
+        speed,
+        effectiveSOG,
+        metocean,
+        baseFlow,
+        adjustedFlow,
+        specificFuel,
+        usableFuel,
+        reserveFuel,
+        safeRange,
+        stopsCount: chosen.stopsCount,
+        portNames: chosen.portNames,
+        stopHubs: chosen.stopHubs,
+        legs: chosen.legs,
+        totalDistance,
+        totalNavHours,
+        totalPortHours,
+        totalDoorToDoorHours,
+        totalFuelBurned,
+        totalCost,
+        finalRemainingFuel,
+        finalRemainingPct,
+        feasible: chosen.feasible,
+        regime
+      };
+    }
+
+    function formatNumber(num, decimals = 0) {
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    // 6. DOM References
+    const els = {
+      speedSlider: document.getElementById('speedSlider'),
+      speedValue: document.getElementById('speedValue'),
+      maxSpeedTick: document.getElementById('maxSpeedTick'),
+      engineSelect: document.getElementById('engineSelect'),
+      headerEngineLabel: document.getElementById('headerEngineLabel'),
+      seaStateSelect: document.getElementById('seaStateSelect'),
+      waveHeightReadout: document.getElementById('waveHeightReadout'),
+      windSpeedSlider: document.getElementById('windSpeedSlider'),
+      windSpeedValue: document.getElementById('windSpeedValue'),
+      windDirSlider: document.getElementById('windDirSlider'),
+      windDirValue: document.getElementById('windDirValue'),
+      payloadTrimValue: document.getElementById('payloadTrimValue'),
+      seaSlider: document.getElementById('seaSlider'),
+      seaValue: document.getElementById('seaValue'),
+      tankSlider: document.getElementById('tankSlider'),
+      tankValue: document.getElementById('tankValue'),
+      reserveSlider: document.getElementById('reserveSlider'),
+      reserveValue: document.getElementById('reserveValue'),
+      priceSlider: document.getElementById('priceSlider'),
+      priceValue: document.getElementById('priceValue'),
+      distSlider: document.getElementById('distSlider'),
+      distValue: document.getElementById('distValue'),
+      detourSlider: document.getElementById('detourSlider'),
+      detourValue: document.getElementById('detourValue'),
+      portTimeSlider: document.getElementById('portTimeSlider'),
+      portTimeValue: document.getElementById('portTimeValue'),
+      // Regime badge
+      regimeBadge: document.getElementById('regimeBadge'),
+      regimeDot: document.getElementById('regimeDot'),
+      regimeText: document.getElementById('regimeText'),
+      // KPIs
+      kpiTotalTime: document.getElementById('kpiTotalTime'),
+      kpiNavTime: document.getElementById('kpiNavTime'),
+      kpiPortTime: document.getElementById('kpiPortTime'),
+      kpiTotalFuel: document.getElementById('kpiTotalFuel'),
+      kpiFuelCost: document.getElementById('kpiFuelCost'),
+      kpiSpecificFuel: document.getElementById('kpiSpecificFuel'),
+      kpiHourlyFuel: document.getElementById('kpiHourlyFuel'),
+      kpiSafeRange: document.getElementById('kpiSafeRange'),
+      kpiUsableFuel: document.getElementById('kpiUsableFuel'),
+      kpiReserveFuel: document.getElementById('kpiReserveFuel'),
+      kpiStopsCount: document.getElementById('kpiStopsCount'),
+      kpiTotalDist: document.getElementById('kpiTotalDist'),
+      kpiStopPorts: document.getElementById('kpiStopPorts'),
+      // Table
+      tableTotalDist: document.getElementById('tableTotalDist'),
+      tableFinalFuel: document.getElementById('tableFinalFuel'),
+      tableSubtitle: document.getElementById('tableSubtitle'),
+      legsTableBody: document.getElementById('legsTableBody'),
+      // Port & Map UI
+      startPortSelect: document.getElementById('startPortSelect'),
+      endPortSelect: document.getElementById('endPortSelect'),
+      headerStartLabel: document.getElementById('headerStartLabel'),
+      headerEndLabel: document.getElementById('headerEndLabel'),
+      openGoogleMapsExternal: document.getElementById('openGoogleMapsExternal'),
+      mapBearingBadge: document.getElementById('mapBearingBadge'),
+      mapMetoceanBadge: document.getElementById('mapMetoceanBadge'),
+      // Canvas & Tooltip
+      chartContainer: document.getElementById('chartContainer'),
+      canvas: document.getElementById('telemetryCanvas'),
+      tooltip: document.getElementById('chartTooltip'),
+      ttSpeed: document.getElementById('ttSpeed'),
+      ttRegime: document.getElementById('ttRegime'),
+      ttTotalTime: document.getElementById('ttTotalTime'),
+      ttNavTime: document.getElementById('ttNavTime'),
+      ttFuel: document.getElementById('ttFuel'),
+      ttSpecFuel: document.getElementById('ttSpecFuel'),
+      ttStops: document.getElementById('ttStops'),
+      ttCost: document.getElementById('ttCost')
+    };
+
+    // 7. Update UI & Render Telemetry
+    function updateDashboard() {
+      const engineCfg = ENGINE_DATA[state.engine];
+      if (state.speed > engineCfg.maxSpeed) {
+        state.speed = engineCfg.maxSpeed;
+        els.speedSlider.value = state.speed;
+      }
+      els.speedSlider.max = engineCfg.maxSpeed;
+      els.maxSpeedTick.textContent = `${engineCfg.maxSpeed.toFixed(1)} kts`;
+      els.headerEngineLabel.textContent = engineCfg.name;
+
+      // Sync control readouts
+      els.speedValue.textContent = `${state.speed.toFixed(1)} kts`;
+      els.tankValue.textContent = `${formatNumber(state.tankCapacity)} L`;
+      const resLiters = Math.round(state.tankCapacity * (state.reservePct / 100));
+      els.reserveValue.textContent = `${state.reservePct}% (${formatNumber(resLiters)} L)`;
+      els.priceValue.textContent = `€${state.dieselPrice.toFixed(2)} / L`;
+      els.distValue.textContent = `${state.baseDistance} NM`;
+      els.detourValue.textContent = `+${state.detourPerStop} NM`;
+      els.portTimeValue.textContent = `${state.portTimeMins} min`;
+
+      // Evaluate current speed
+      const res = evaluateSpeed(state.speed);
+
+      // Sync Sea State & Wind Readouts
+      const ssObj = DOUGLAS_SEA_STATES[state.seaState] || DOUGLAS_SEA_STATES[0];
+      els.waveHeightReadout.textContent = ssObj.waveHeight;
+      const bf = getBeaufortScale(state.windSpeed);
+      els.windSpeedValue.textContent = `${state.windSpeed} kts (BF ${bf})`;
+      const octant = getCompassOctant(state.windDir);
+      els.windDirValue.textContent = `${state.windDir.toString().padStart(3, '0')}° ${octant} (${res.metocean.aspectLabel})`;
+      els.payloadTrimValue.textContent = `+${state.seaPenaltyPct}%`;
+
+      const netSign = res.metocean.netBurnPenaltyPct >= 0 ? '+' : '';
+      els.seaValue.textContent = `${netSign}${res.metocean.netBurnPenaltyPct.toFixed(1)}% Burn • SOG ${res.effectiveSOG.toFixed(1)}kt`;
+      els.seaValue.className =
+        res.metocean.netBurnPenaltyPct > 12
+          ? 'font-mono text-[11px] font-bold text-rose-500'
+          : res.metocean.netBurnPenaltyPct < 0
+          ? 'font-mono text-[11px] font-bold text-emerald-500'
+          : 'font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400';
+
+      // Sync Port Headers, Subtitle & Google Maps External Link
+      const { start, end } = getActiveEndpoints();
+      els.headerStartLabel.textContent = start.name;
+      els.headerEndLabel.textContent = end.name;
+      els.tableSubtitle.textContent = `Assumes full tank departure from ${start.name} and top-off to 100% capacity at each scheduled fuel dock.`;
+      const waypointsParam = (res.stopHubs || []).map((h) => `${h.lat.toFixed(5)},${h.lng.toFixed(5)}`).join('/');
+      const gmapsUrl = waypointsParam
+        ? `https://www.google.com/maps/dir/${start.lat.toFixed(5)},${start.lng.toFixed(5)}/${waypointsParam}/${end.lat.toFixed(5)},${end.lng.toFixed(5)}`
+        : `https://www.google.com/maps/dir/${start.lat.toFixed(5)},${start.lng.toFixed(5)}/${end.lat.toFixed(5)},${end.lng.toFixed(5)}`;
+      els.openGoogleMapsExternal.href = gmapsUrl;
+      const bearing = calcInitialBearing(start.lat, start.lng, end.lat, end.lng);
+      els.mapBearingBadge.textContent = `HDG ${bearing.toString().padStart(3, '0')}° • ${Math.round(res.totalDistance)} NM`;
+      els.mapMetoceanBadge.textContent = `SS ${state.seaState} • Wind ${state.windSpeed}kt @ ${state.windDir}° (${res.metocean.aspectLabel})`;
+
+      // Update Top Regime Pill
+      const colorStyles = {
+        emerald: {
+          badge: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
+          dot: 'bg-emerald-400'
+        },
+        coral: {
+          badge: 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400',
+          dot: 'bg-rose-400'
+        },
+        cyan: {
+          badge: 'bg-sky-500/10 border-sky-500/30 text-sky-600 dark:text-sky-400',
+          dot: 'bg-sky-400'
+        },
+        sky: {
+          badge: 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400',
+          dot: 'bg-blue-400'
+        },
+        amber: {
+          badge: 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400',
+          dot: 'bg-amber-400'
+        },
+        purple: {
+          badge: 'bg-purple-500/10 border-purple-500/30 text-purple-600 dark:text-purple-400',
+          dot: 'bg-purple-400'
+        }
+      };
+      const st = colorStyles[res.regime.color] || colorStyles.cyan;
+      els.regimeBadge.className = `px-3 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-2 transition-all ${st.badge}`;
+      els.regimeDot.className = `w-2 h-2 rounded-full animate-pulse ${st.dot}`;
+      els.regimeText.textContent = res.regime.label;
+
+      // Update KPI Cards
+      els.kpiTotalTime.textContent = formatHours(res.totalDoorToDoorHours);
+      els.kpiNavTime.textContent = formatHours(res.totalNavHours);
+      els.kpiPortTime.textContent = res.stopsCount > 0 ? `+${formatHours(res.totalPortHours)}` : '0h 00m';
+
+      els.kpiTotalFuel.textContent = `${formatNumber(Math.round(res.totalFuelBurned))} L`;
+      els.kpiFuelCost.textContent = `€${formatNumber(Math.round(res.totalCost))}`;
+      els.kpiSpecificFuel.textContent = `${res.specificFuel.toFixed(2)} L/NM`;
+      els.kpiHourlyFuel.textContent = `${res.adjustedFlow.toFixed(1)} L/h`;
+
+      els.kpiSafeRange.textContent = `${Math.round(res.safeRange)} NM`;
+      els.kpiUsableFuel.textContent = `${formatNumber(Math.round(res.usableFuel))} L`;
+      els.kpiReserveFuel.textContent = `${formatNumber(Math.round(res.reserveFuel))} L`;
+
+      els.kpiStopsCount.textContent = res.stopsCount === 1 ? '1 Stop' : `${res.stopsCount} Stops`;
+      els.kpiTotalDist.textContent = `(${Math.round(res.totalDistance)} NM)`;
+      if (!res.feasible) {
+        els.kpiStopPorts.textContent = '⚠ Exceeds safe fuel range on leg';
+        els.kpiStopPorts.className = 'mt-2 text-xs font-semibold text-rose-500 truncate';
+      } else if (res.stopsCount === 0) {
+        els.kpiStopPorts.textContent = `Direct Non-Stop to ${end.short}`;
+        els.kpiStopPorts.className = 'mt-2 text-xs font-medium text-emerald-600 dark:text-emerald-400 truncate';
+      } else {
+        const viaText = `Via ${res.portNames.join(' & ')}`;
+        els.kpiStopPorts.textContent = viaText;
+        els.kpiStopPorts.title = viaText;
+        els.kpiStopPorts.className = 'mt-2 text-xs font-medium text-sky-600 dark:text-sky-400 truncate';
+      }
+
+      // Update Leg Breakdown Table
+      els.tableTotalDist.textContent = `${Math.round(res.totalDistance)} NM`;
+      els.tableFinalFuel.textContent = `${formatNumber(Math.round(res.finalRemainingFuel))} L (${Math.round(res.finalRemainingPct)}%)`;
+
+      els.legsTableBody.innerHTML = res.legs
+        .map((leg) => {
+          const arrivalFuelClass = leg.legShortfall
+            ? 'text-rose-500 font-bold'
+            : leg.legReserveWarning
+            ? 'text-amber-500 font-semibold'
+            : 'text-emerald-600 dark:text-emerald-400';
+          const statusTag = leg.legShortfall
+            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px]">EMPTY</span>'
+            : leg.legReserveWarning
+            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px]">LOW RES</span>'
+            : '';
+          return `
+            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+              <td class="py-3 px-3 font-mono font-bold text-sky-600 dark:text-sky-400">Leg ${leg.legNum}</td>
+              <td class="py-3 px-3 font-medium text-slate-800 dark:text-slate-100">
+                ${leg.from} <span class="text-slate-400 mx-1">→</span> ${leg.to}
+                ${leg.isStopArrival ? '<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">Fuel Dock</span>' : '<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Destination</span>'}
+                <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                  HDG ${leg.legHeading.toString().padStart(3, '0')}° • ${leg.legMet.aspectLabel} Wind • SOG ${leg.effectiveSOG.toFixed(1)} kts
+                </div>
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-slate-700 dark:text-slate-300">${leg.distance.toFixed(1)} NM</td>
+              <td class="py-3 px-3 text-right font-mono text-slate-700 dark:text-slate-300">${formatHours(leg.navHours)}</td>
+              <td class="py-3 px-3 text-right font-mono text-amber-600 dark:text-amber-400 font-semibold">${formatNumber(Math.round(leg.fuelBurn))} L</td>
+              <td class="py-3 px-3 text-right font-mono ${arrivalFuelClass}">
+                ${formatNumber(Math.round(leg.arrivalFuel))} L (${Math.round(leg.arrivalPct)}%)${statusTag}
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-slate-700 dark:text-slate-300">
+                ${leg.isStopArrival ? `+${formatNumber(Math.round(leg.refuelUplift))} L` : '—'}
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-slate-500 dark:text-slate-400">
+                ${leg.isStopArrival ? `+${leg.portDelayMins}m` : 'Arrival'}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      // Render Editable Fuel Stops UI in Sidebar
+      renderFuelStopsEditor(res);
+
+      // Redraw multi-panel telemetry chart & update map overlay
+      drawTelemetryChart();
+      updatePassageMap(res);
+    }
+
+    function renderFuelStopsEditor(res) {
+      const listEl = document.getElementById('fuelStopsList');
+      const modeBadge = document.getElementById('fuelStopsModeBadge');
+      const resetAutoBtn = document.getElementById('resetAutoStopsBtn');
+      if (!listEl) return;
+
+      const isManual = Array.isArray(state.manualStopIds);
+      modeBadge.textContent = isManual ? 'CUSTOM' : 'AUTO';
+      modeBadge.className = isManual
+        ? 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 text-[9px] font-mono'
+        : 'px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-mono';
+      resetAutoBtn.classList.toggle('hidden', !isManual);
+
+      const activeHubs = res.stopHubs || [];
+      if (activeHubs.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 italic py-1 px-2 rounded-lg bg-slate-50 dark:bg-[#162033]/60 border border-dashed border-slate-300/70 dark:border-slate-700/70">
+            ${isManual ? 'Direct non-stop (0 manual stops).' : 'No refill stop required at current speed.'}
+          </div>
+        `;
+        return;
+      }
+
+      const bunkeringPorts = MED_PORTS.filter((p) => p.bunkering);
+      listEl.innerHTML = activeHubs
+        .map((hub, idx) => {
+          const optionsHtml = bunkeringPorts
+            .map(
+              (p) =>
+                `<option value="${p.id}" ${p.id === hub.id ? 'selected' : ''}>${p.short}</option>`
+            )
+            .join('');
+          return `
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono text-[10px] font-bold text-amber-600 dark:text-amber-400 w-5 shrink-0">#${idx + 1}</span>
+              <select data-stop-index="${idx}" class="fuel-stop-select flex-1 min-w-0 rounded-lg bg-slate-100 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500">
+                ${optionsHtml}
+              </select>
+              <button data-remove-stop="${idx}" title="Remove fuel stop" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-bold leading-none transition">
+                ✕
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Wire select changes & remove buttons
+      listEl.querySelectorAll('.fuel-stop-select').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          const stopIdx = parseInt(e.target.dataset.stopIndex, 10);
+          const currentIds = Array.isArray(state.manualStopIds)
+            ? [...state.manualStopIds]
+            : activeHubs.map((h) => h.id);
+          currentIds[stopIdx] = e.target.value;
+          state.manualStopIds = currentIds;
+          updateDashboard();
+        });
+      });
+
+      listEl.querySelectorAll('[data-remove-stop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stopIdx = parseInt(btn.dataset.removeStop, 10);
+          const currentIds = Array.isArray(state.manualStopIds)
+            ? [...state.manualStopIds]
+            : activeHubs.map((h) => h.id);
+          currentIds.splice(stopIdx, 1);
+          state.manualStopIds = currentIds;
+          updateDashboard();
+        });
+      });
+    }
+
+    // 7B. Interactive Google Maps Tile Chartplotter (Leaflet + Google Tiles)
+    let passageMap = null;
+    let mapTileLayer = null;
+    let mapRouteLayer = null;
+    let mapLastEndpointsKey = '';
+
+    const GOOGLE_TILE_URLS = {
+      hybrid: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+      road: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'
+    };
+
+    function createPinIcon(hexColor, labelText) {
+      return L.divIcon({
+        className: 'custom-marine-pin',
+        html: `
+          <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
+            <div style="background:#0B1120;color:#F8FAFC;border:1px solid ${hexColor};padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.45);margin-bottom:3px;">
+              ${labelText}
+            </div>
+            <div style="width:14px;height:14px;border-radius:50%;background:${hexColor};border:2.5px solid #0B1120;box-shadow:0 0 12px ${hexColor};"></div>
+          </div>
+        `,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+    }
+
+    function initPassageMap() {
+      const mapEl = document.getElementById('passageMap');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      passageMap = L.map('passageMap', {
+        center: [42.2, 10.8],
+        zoom: 6,
+        zoomControl: true
+      });
+
+      mapTileLayer = L.tileLayer(GOOGLE_TILE_URLS[state.mapLayer], {
+        maxZoom: 18,
+        attribution: 'Map data © Google'
+      }).addTo(passageMap);
+
+      mapRouteLayer = L.layerGroup().addTo(passageMap);
+
+      // Click anywhere on the map to place a custom departure or destination waypoint
+      passageMap.on('click', (e) => {
+        const lat = Number(e.latlng.lat.toFixed(4));
+        const lng = Number(e.latlng.lng.toFixed(4));
+        const coordLabel = `Custom (${lat.toFixed(2)}°N, ${lng.toFixed(2)}°E)`;
+
+        if (state.mapClickTarget === 'fuel') {
+          // Snap to nearest bunkering marina when clicking in +Fuel mode
+          const bunkeringHubs = MED_PORTS.filter((p) => p.bunkering);
+          let nearest = bunkeringHubs[0];
+          let bestDist = Infinity;
+          bunkeringHubs.forEach((p) => {
+            const d = calcGeodesicNM(lat, lng, p.lat, p.lng);
+            if (d < bestDist) {
+              bestDist = d;
+              nearest = p;
+            }
+          });
+          if (nearest) {
+            window.addFuelStopFromMap(nearest.id);
+          }
+          return;
+        }
+
+        if (state.mapClickTarget === 'start') {
+          state.customStart = { name: coordLabel, short: `Start (${lat.toFixed(2)}°N)`, lat, lng };
+          els.startPortSelect.value = 'custom';
+          // Auto-switch click target to destination for effortless two-click route plotting
+          setMapClickTarget('end');
+        } else {
+          state.customEnd = { name: coordLabel, short: `Dest (${lat.toFixed(2)}°N)`, lat, lng };
+          els.endPortSelect.value = 'custom';
+          setMapClickTarget('start');
+        }
+
+        syncDistanceFromPorts(1.045);
+        updateDashboard();
+      });
+    }
+
+    function updatePassageMap(res) {
+      if (!passageMap || !mapRouteLayer) return;
+      mapRouteLayer.clearLayers();
+
+      const { start, end } = getActiveEndpoints();
+
+      // Add subtle clickable harbor dots for all Mediterranean ports
+      MED_PORTS.forEach((port) => {
+        const isEndpoint =
+          (!state.customStart && port.id === state.startPortId) ||
+          (!state.customEnd && port.id === state.endPortId);
+        if (isEndpoint) return;
+
+        const dot = L.circleMarker([port.lat, port.lng], {
+          radius: 4.5,
+          color: '#38BDF8',
+          weight: 1.5,
+          fillColor: '#0F172A',
+          fillOpacity: 0.9
+        });
+
+        const popupHtml = `
+          <div style="font-size:12px;min-width:165px;">
+            <div style="font-weight:700;margin-bottom:4px;">${port.name}</div>
+            <div style="font-size:10px;color:#94A3B8;margin-bottom:8px;">
+              ${port.bunkering ? '⛽ Bunkering Available' : '⚓ Marina / Anchorage'}
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button onclick="selectPortFromMap('${port.id}','start')" style="flex:1;background:#10B981;color:#0B1120;border:none;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:700;cursor:pointer;">Start</button>
+              ${port.bunkering ? `<button onclick="addFuelStopFromMap('${port.id}')" style="flex:1;background:#F59E0B;color:#0B1120;border:none;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:700;cursor:pointer;">+Fuel</button>` : ''}
+              <button onclick="selectPortFromMap('${port.id}','end')" style="flex:1;background:#F43F5E;color:#FFF;border:none;border-radius:6px;padding:4px 6px;font-size:10px;font-weight:700;cursor:pointer;">Dest</button>
+            </div>
+          </div>
+        `;
+        dot.bindPopup(popupHtml).addTo(mapRouteLayer);
+      });
+
+      // Build safe sea-routing polyline coordinates across Start -> >=100yd Offshore Waypoints -> Refuel Stops -> Destination
+      const routeCoords = [];
+      (res.legs || []).forEach((leg, legIdx) => {
+        const segTrack = leg.safeTrack || [leg.fromCoords, leg.toCoords];
+        segTrack.forEach((pt, ptIdx) => {
+          if (legIdx > 0 && ptIdx === 0) return;
+          routeCoords.push(pt);
+        });
+      });
+
+      // Outer glow + dashed marine course line
+      L.polyline(routeCoords, {
+        color: '#38BDF8',
+        weight: 6,
+        opacity: 0.25
+      }).addTo(mapRouteLayer);
+
+      L.polyline(routeCoords, {
+        color: '#38BDF8',
+        weight: 2.8,
+        dashArray: '8, 6',
+        opacity: 0.95
+      }).addTo(mapRouteLayer);
+
+      // Plot Offshore Safe-Clearance Waypoint Markers (>= 100 yds from shore)
+      (res.legs || []).forEach((leg) => {
+        (leg.offshoreWaypoints || []).forEach((wpt) => {
+          L.circleMarker(wpt, {
+            radius: 3.5,
+            color: '#22D3EE',
+            weight: 1.5,
+            fillColor: '#0B1120',
+            fillOpacity: 1
+          })
+            .bindPopup(
+              `<div style="font-size:11px;"><strong>Offshore Safe Waypoint</strong><br/>Clearance: ≥ 100 yds (0.05 NM) from shore<br/><span style="font-family:monospace;color:#38BDF8;">${wpt[0].toFixed(3)}°N, ${wpt[1].toFixed(3)}°E</span></div>`
+            )
+            .addTo(mapRouteLayer);
+        });
+      });
+
+      // Start Marker
+      L.marker([start.lat, start.lng], {
+        icon: createPinIcon('#10B981', `START: ${start.short}`)
+      })
+        .bindPopup(`<strong>Departure:</strong> ${start.name}`)
+        .addTo(mapRouteLayer);
+
+      // Scheduled Refill Stop Markers
+      (res.stopHubs || []).forEach((hub, idx) => {
+        const leg = res.legs[idx];
+        L.marker([hub.lat, hub.lng], {
+          icon: createPinIcon('#F59E0B', `FUEL ${idx + 1}: ${hub.short}`)
+        })
+          .bindPopup(
+            `<strong>Refill Stop ${idx + 1}: ${hub.name}</strong><br/>Uplift: +${Math.round(
+              leg ? leg.refuelUplift : 0
+            )} L Diesel`
+          )
+          .addTo(mapRouteLayer);
+      });
+
+      // Destination Marker
+      L.marker([end.lat, end.lng], {
+        icon: createPinIcon('#F43F5E', `DEST: ${end.short}`)
+      })
+        .bindPopup(`<strong>Destination:</strong> ${end.name}`)
+        .addTo(mapRouteLayer);
+
+      // Mid-Passage Wind & Swell Direction Vector Indicator
+      if (state.windSpeed > 0 || state.seaState > 0) {
+        const midLat = (start.lat + end.lat) / 2;
+        const midLng = (start.lng + end.lng) / 2;
+        const blowTowardDeg = (state.windDir + 180) % 360;
+        const windArrowIcon = L.divIcon({
+          className: 'wind-vector-pin',
+          html: `
+            <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);pointer-events:none;">
+              <div style="width:34px;height:34px;border-radius:50%;background:rgba(11,17,32,0.85);border:1.5px solid #38BDF8;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.45);">
+                <svg width="20" height="20" viewBox="0 0 24 24" style="transform:rotate(${blowTowardDeg}deg);">
+                  <path d="M12 2L17 12H13.5V22H10.5V12H7L12 2Z" fill="#38BDF8"/>
+                </svg>
+              </div>
+              <div style="margin-top:2px;background:rgba(11,17,32,0.88);color:#BAE6FD;padding:1px 5px;border-radius:4px;font-size:9px;font-family:monospace;white-space:nowrap;border:1px solid rgba(56,189,248,0.3);">
+                ${state.windSpeed}kt ${getCompassOctant(state.windDir)} • SS${state.seaState}
+              </div>
+            </div>
+          `,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        });
+        L.marker([midLat, midLng], { icon: windArrowIcon, interactive: false }).addTo(mapRouteLayer);
+      }
+
+      // Auto-fit map bounds whenever endpoints change
+      const endpointsKey = `${start.lat},${start.lng}->${end.lat},${end.lng}`;
+      if (endpointsKey !== mapLastEndpointsKey) {
+        mapLastEndpointsKey = endpointsKey;
+        const bounds = L.latLngBounds(routeCoords);
+        passageMap.fitBounds(bounds, { padding: [46, 46], maxZoom: 9 });
+      }
+    }
+
+    window.selectPortFromMap = function (portId, role) {
+      if (role === 'start') {
+        state.startPortId = portId;
+        state.customStart = null;
+        els.startPortSelect.value = portId;
+      } else {
+        state.endPortId = portId;
+        state.customEnd = null;
+        els.endPortSelect.value = portId;
+      }
+      if (passageMap) passageMap.closePopup();
+      syncDistanceFromPorts(1.045);
+      updateDashboard();
+    };
+
+    window.addFuelStopFromMap = function (portId) {
+      const currentEval = evaluateSpeed(state.speed);
+      const currentIds = Array.isArray(state.manualStopIds)
+        ? [...state.manualStopIds]
+        : (currentEval.stopHubs || []).map((h) => h.id);
+      if (!currentIds.includes(portId)) {
+        currentIds.push(portId);
+      }
+      state.manualStopIds = currentIds;
+      if (passageMap) passageMap.closePopup();
+      updateDashboard();
+    };
+
+    function populatePortDropdowns() {
+      const buildOptions = (customLabel) => {
+        const customOpt = `<option value="custom">${customLabel}</option>`;
+        const portOpts = MED_PORTS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+        return customOpt + portOpts;
+      };
+      els.startPortSelect.innerHTML = buildOptions('📍 Custom Map Pin (Departure)');
+      els.endPortSelect.innerHTML = buildOptions('📍 Custom Map Pin (Destination)');
+      els.startPortSelect.value = state.startPortId;
+      els.endPortSelect.value = state.endPortId;
+    }
+
+    function setMapClickTarget(target) {
+      state.mapClickTarget = target;
+      const startBtn = document.getElementById('mapClickStartBtn');
+      const fuelBtn = document.getElementById('mapClickFuelBtn');
+      const endBtn = document.getElementById('mapClickEndBtn');
+      const inactiveCls = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition';
+      startBtn.className = target === 'start' ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition' : inactiveCls;
+      fuelBtn.className = target === 'fuel' ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-semibold transition' : inactiveCls;
+      endBtn.className = target === 'end' ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition' : inactiveCls;
+    }
+
+    // 8. Multi-Panel Telemetry Chart Renderer (High-DPI Responsive HTML5 Canvas)
+    let chartLayoutCache = null;
+
+    function drawTelemetryChart() {
+      const canvas = els.canvas;
+      const container = els.chartContainer;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = container.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+
+      if (width === 0 || height === 0) return;
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const maxSpeed = ENGINE_DATA[state.engine].maxSpeed;
+      const minSpeed = 8.0;
+
+      // Sample curve across 8.0 -> maxSpeed in 0.25 kt steps
+      const samples = [];
+      for (let s = minSpeed; s <= maxSpeed + 0.001; s += 0.25) {
+        samples.push(evaluateSpeed(Number(s.toFixed(2))));
+      }
+
+      // Layout geometry
+      const padLeft = 58;
+      const padRight = 56;
+      const padTop = 24;
+      const padBottom = 34;
+      const gap = 18;
+      const plotW = width - padLeft - padRight;
+      const totalPlotH = height - padTop - padBottom - gap * 2;
+
+      const p1 = { top: padTop, h: totalPlotH * 0.38 }; // Top: Time
+      const p2 = { top: p1.top + p1.h + gap, h: totalPlotH * 0.40 }; // Middle: Fuel & Specific Burn
+      const p3 = { top: p2.top + p2.h + gap, h: totalPlotH * 0.22 }; // Bottom: Stops Step Chart
+
+      const xScale = (spd) => padLeft + ((spd - minSpeed) / (maxSpeed - minSpeed)) * plotW;
+      const invXScale = (px) => {
+        const ratio = Math.max(0, Math.min(1, (px - padLeft) / plotW));
+        return minSpeed + ratio * (maxSpeed - minSpeed);
+      };
+
+      chartLayoutCache = { padLeft, padRight, plotW, minSpeed, maxSpeed, xScale, invXScale, p1, p2, p3 };
+
+      // Clear background
+      ctx.clearRect(0, 0, width, height);
+
+      // Theme colors
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.10)' : 'rgba(15, 23, 42, 0.08)';
+      const borderColor = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(15, 23, 42, 0.18)';
+      const textColor = isDark ? '#94A3B8' : '#475569';
+      const titleColor = isDark ? '#E2E8F0' : '#1E293B';
+
+      // Draw Operating Zone Vertical Bands across all 3 panels
+      const zones = [
+        { s0: 8.0, s1: 10.8, label: 'ECO DISPLACEMENT', fill: isDark ? 'rgba(16, 185, 129, 0.07)' : 'rgba(16, 185, 129, 0.09)', text: '#10B981' },
+        { s0: 13.0, s1: 17.0, label: 'HUMP TRAP', fill: isDark ? 'rgba(244, 63, 94, 0.08)' : 'rgba(244, 63, 94, 0.09)', text: '#F43F5E' },
+        { s0: 22.5, s1: 26.0, label: 'SWEET SPOT', fill: isDark ? 'rgba(56, 189, 248, 0.09)' : 'rgba(56, 189, 248, 0.11)', text: '#38BDF8' }
+      ];
+
+      zones.forEach((z) => {
+        if (z.s0 >= maxSpeed) return;
+        const x0 = xScale(z.s0);
+        const x1 = xScale(Math.min(z.s1, maxSpeed));
+        ctx.fillStyle = z.fill;
+        ctx.fillRect(x0, p1.top, x1 - x0, p3.top + p3.h - p1.top);
+
+        // Zone label at top of Panel 1
+        ctx.fillStyle = z.text;
+        ctx.font = '600 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        if (x1 - x0 > 46) {
+          ctx.fillText(z.label, (x0 + x1) / 2, p1.top + 12);
+        }
+      });
+
+      // Vertical Speed Grid Lines
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      for (let s = 8; s <= maxSpeed; s += 2) {
+        const x = xScale(s);
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, p1.top);
+        ctx.lineTo(x, p3.top + p3.h);
+        ctx.stroke();
+
+        // X-axis tick labels at bottom
+        ctx.fillStyle = textColor;
+        ctx.fillText(`${s}`, x, p3.top + p3.h + 15);
+      }
+      ctx.fillStyle = titleColor;
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.fillText('CRUISE SPEED (KNOTS)', padLeft + plotW / 2, p3.top + p3.h + 29);
+
+      // Helper to frame each subplot
+      const drawPanelFrame = (panel, leftTitle, rightTitle = null) => {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padLeft, panel.top, plotW, panel.h);
+
+        ctx.save();
+        ctx.fillStyle = titleColor;
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(leftTitle, padLeft + 8, panel.top + 13);
+        if (rightTitle) {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#F43F5E';
+          ctx.fillText(rightTitle, padLeft + plotW - 8, panel.top + 13);
+        }
+        ctx.restore();
+      };
+
+      // =========================================================
+      // PANEL 1: Door-to-Door Time vs Pure Navigation Time
+      // =========================================================
+      const maxTime = Math.ceil(Math.max(...samples.map(d => d.totalDoorToDoorHours)) / 5) * 5;
+      const minTime = 8;
+      const y1Scale = (hrs) => p1.top + p1.h - ((hrs - minTime) / (maxTime - minTime)) * p1.h;
+
+      // Y1 Grid & Ticks
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      const timeStep = maxTime > 40 ? 10 : 5;
+      for (let t = 10; t <= maxTime; t += timeStep) {
+        const y = y1Scale(t);
+        ctx.strokeStyle = gridColor;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.fillText(`${t}h`, padLeft - 7, y + 3);
+      }
+
+      // Shaded area between Door-to-Door and Pure Nav Time (Port Delay Penalty)
+      ctx.beginPath();
+      samples.forEach((d, idx) => {
+        const x = xScale(d.speed);
+        const y = y1Scale(d.totalDoorToDoorHours);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      for (let idx = samples.length - 1; idx >= 0; idx--) {
+        const d = samples[idx];
+        ctx.lineTo(xScale(d.speed), y1Scale(d.totalNavHours));
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+      ctx.fill();
+
+      // Pure Navigation Time (Dashed line)
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = isDark ? '#94A3B8' : '#64748B';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      samples.forEach((d, idx) => {
+        const x = xScale(d.speed);
+        const y = y1Scale(d.totalNavHours);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Total Door-to-Door Time (Solid Cyan Curve)
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      samples.forEach((d, idx) => {
+        const x = xScale(d.speed);
+        const y = y1Scale(d.totalDoorToDoorHours);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      drawPanelFrame(p1, 'PASSAGE TIME (HOURS) — Shaded = Port Refill Delay');
+
+      // =========================================================
+      // PANEL 2: Total Fuel Consumed (L) & Specific Burn (L/NM)
+      // =========================================================
+      const maxFuel = Math.ceil(Math.max(...samples.map(d => d.totalFuelBurned), state.tankCapacity * 1.1) / 500) * 500;
+      const minFuel = 1000;
+      const y2FuelScale = (liters) => p2.top + p2.h - ((liters - minFuel) / (maxFuel - minFuel)) * p2.h;
+
+      const maxSpec = Math.ceil(Math.max(...samples.map(d => d.specificFuel)) + 0.8);
+      const minSpec = 2.5;
+      const y2SpecScale = (lnm) => p2.top + p2.h - ((lnm - minSpec) / (maxSpec - minSpec)) * p2.h;
+
+      // Left Axis Ticks (Liters)
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let f = 1000; f <= maxFuel; f += 500) {
+        const y = y2FuelScale(f);
+        ctx.strokeStyle = gridColor;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.fillText(`${f}L`, padLeft - 7, y + 3);
+      }
+
+      // Right Axis Ticks (L/NM)
+      ctx.textAlign = 'left';
+      for (let sp = 3; sp <= maxSpec; sp += 1.5) {
+        const y = y2SpecScale(sp);
+        ctx.fillStyle = '#F43F5E';
+        ctx.fillText(`${sp.toFixed(1)}`, padLeft + plotW + 7, y + 3);
+      }
+
+      // Horizontal Reference Line: Tank Capacity
+      const yTank = y2FuelScale(state.tankCapacity);
+      if (yTank >= p2.top && yTank <= p2.top + p2.h) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.45)' : 'rgba(30, 41, 59, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, yTank);
+        ctx.lineTo(padLeft + plotW, yTank);
+        ctx.stroke();
+        ctx.fillStyle = isDark ? '#CBD5E1' : '#334155';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Tank Cap (${state.tankCapacity}L)`, padLeft + 6, yTank - 4);
+        ctx.restore();
+      }
+
+      // Horizontal Reference Line: Usable Fuel Limit (with Reserve)
+      const usableL = state.tankCapacity * (1 - state.reservePct / 100);
+      const yUsable = y2FuelScale(usableL);
+      if (yUsable >= p2.top && yUsable <= p2.top + p2.h) {
+        ctx.save();
+        ctx.setLineDash([6, 3]);
+        ctx.strokeStyle = '#10B981';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, yUsable);
+        ctx.lineTo(padLeft + plotW, yUsable);
+        ctx.stroke();
+        ctx.fillStyle = '#10B981';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Safe Usable Limit (${Math.round(usableL)}L)`, padLeft + 6, yUsable - 4);
+        ctx.restore();
+      }
+
+      // Specific Consumption Curve (L/NM - Coral Dashed)
+      ctx.save();
+      ctx.setLineDash([5, 3]);
+      ctx.strokeStyle = '#F43F5E';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      samples.forEach((d, idx) => {
+        const x = xScale(d.speed);
+        const y = y2SpecScale(d.specificFuel);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Total Fuel Consumed Curve (Amber Solid)
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      samples.forEach((d, idx) => {
+        const x = xScale(d.speed);
+        const y = y2FuelScale(d.totalFuelBurned);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      drawPanelFrame(p2, 'TOTAL FUEL BURNED (LITERS)', 'BURN RATE (L/NM)');
+
+      // =========================================================
+      // PANEL 3: Required Refill Stops Step Chart (0, 1, 2, 3)
+      // =========================================================
+      const maxStops = Math.max(2, ...samples.map(d => d.stopsCount));
+      const y3Scale = (st) => p3.top + p3.h - 10 - (st / maxStops) * (p3.h - 24);
+
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let st = 0; st <= maxStops; st++) {
+        const y = y3Scale(st);
+        ctx.strokeStyle = gridColor;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.fillText(`${st}`, padLeft - 7, y + 3);
+      }
+
+      // Step fill & line
+      ctx.beginPath();
+      samples.forEach((d, idx) => {
+        const x = xScale(d.speed);
+        const y = y3Scale(d.stopsCount);
+        if (idx === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          const prevY = y3Scale(samples[idx - 1].stopsCount);
+          ctx.lineTo(x, prevY);
+          ctx.lineTo(x, y);
+        }
+      });
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Fill under step curve
+      ctx.lineTo(xScale(samples[samples.length - 1].speed), p3.top + p3.h);
+      ctx.lineTo(xScale(samples[0].speed), p3.top + p3.h);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fill();
+
+      drawPanelFrame(p3, 'REQUIRED REFILL STOPS');
+
+      // =========================================================
+      // ACTIVE SPEED CURSOR & HOVER CROSSHAIR
+      // =========================================================
+      const activeEval = evaluateSpeed(state.speed);
+      const activeX = xScale(state.speed);
+
+      // Vertical Active Speed Line across all panels
+      ctx.save();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(activeX, p1.top);
+      ctx.lineTo(activeX, p3.top + p3.h);
+      ctx.stroke();
+
+      // Active speed pill tag at top
+      const pillText = `${state.speed.toFixed(1)} kts`;
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      const pillW = ctx.measureText(pillText).width + 12;
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.roundRect(activeX - pillW / 2, p1.top - 18, pillW, 16, 5);
+      ctx.fill();
+      ctx.fillStyle = '#0B1120';
+      ctx.textAlign = 'center';
+      ctx.fillText(pillText, activeX, p1.top - 7);
+
+      // Data dots on active speed line
+      const drawDot = (x, y, color) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#0B1120';
+        ctx.stroke();
+      };
+      drawDot(activeX, y1Scale(activeEval.totalDoorToDoorHours), '#38BDF8');
+      drawDot(activeX, y2FuelScale(activeEval.totalFuelBurned), '#F59E0B');
+      drawDot(activeX, y2SpecScale(activeEval.specificFuel), '#F43F5E');
+      drawDot(activeX, y3Scale(activeEval.stopsCount), '#10B981');
+      ctx.restore();
+
+      // Hover Crosshair if user is hovering over chart
+      if (hoverSpeed !== null) {
+        const hx = xScale(hoverSpeed);
+        ctx.save();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(15,23,42,0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, p1.top);
+        ctx.lineTo(hx, p3.top + p3.h);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 9. Interactive Chart Mouse & Touch Events
+    function handleChartPointer(clientX, clientY, commitSpeed = false) {
+      if (!chartLayoutCache) return;
+      const rect = els.canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      const { padLeft, plotW, invXScale } = chartLayoutCache;
+      if (x < padLeft || x > padLeft + plotW) {
+        hoverSpeed = null;
+        els.tooltip.classList.add('hidden');
+        drawTelemetryChart();
+        return;
+      }
+
+      // Snap to 0.5 kt increments
+      const rawSpeed = invXScale(x);
+      const snappedSpeed = Math.round(rawSpeed * 2) / 2;
+      hoverSpeed = snappedSpeed;
+
+      if (commitSpeed) {
+        state.speed = snappedSpeed;
+        els.speedSlider.value = snappedSpeed;
+        updateDashboard();
+      } else {
+        drawTelemetryChart();
+      }
+
+      // Populate & position tooltip
+      const ev = evaluateSpeed(snappedSpeed);
+      els.ttSpeed.textContent = `${snappedSpeed.toFixed(1)} kts`;
+      els.ttRegime.textContent = ev.regime.label;
+      els.ttTotalTime.textContent = formatHours(ev.totalDoorToDoorHours);
+      els.ttNavTime.textContent = formatHours(ev.totalNavHours);
+      els.ttFuel.textContent = `${formatNumber(Math.round(ev.totalFuelBurned))} L`;
+      els.ttSpecFuel.textContent = `${ev.specificFuel.toFixed(2)} L/NM`;
+      els.ttStops.textContent = ev.stopsCount === 1 ? '1 Stop' : `${ev.stopsCount} Stops`;
+      els.ttCost.textContent = `€${formatNumber(Math.round(ev.totalCost))}`;
+
+      els.tooltip.classList.remove('hidden');
+      const ttW = 240;
+      const ttH = 165;
+      let leftPos = x + 16;
+      if (leftPos + ttW > rect.width - 10) {
+        leftPos = x - ttW - 16;
+      }
+      let topPos = Math.max(10, Math.min(rect.height - ttH - 10, y - ttH / 2));
+      els.tooltip.style.left = `${leftPos}px`;
+      els.tooltip.style.top = `${topPos}px`;
+    }
+
+    els.canvas.addEventListener('mousemove', (e) => handleChartPointer(e.clientX, e.clientY, false));
+    els.canvas.addEventListener('click', (e) => handleChartPointer(e.clientX, e.clientY, true));
+    els.canvas.addEventListener('mouseleave', () => {
+      hoverSpeed = null;
+      els.tooltip.classList.add('hidden');
+      drawTelemetryChart();
+    });
+
+    // Touch support on canvas
+    els.canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        handleChartPointer(e.touches[0].clientX, e.touches[0].clientY, true);
+      }
+    }, { passive: true });
+    els.canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        handleChartPointer(e.touches[0].clientX, e.touches[0].clientY, true);
+      }
+    }, { passive: true });
+
+    // 10. Wire Up Controls & Presets
+    els.startPortSelect.addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') {
+        state.startPortId = e.target.value;
+        state.customStart = null;
+        syncDistanceFromPorts(1.045);
+        updateDashboard();
+      }
+    });
+    els.endPortSelect.addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') {
+        state.endPortId = e.target.value;
+        state.customEnd = null;
+        syncDistanceFromPorts(1.045);
+        updateDashboard();
+      }
+    });
+    document.getElementById('swapPortsBtn').addEventListener('click', () => {
+      const tmpId = state.startPortId;
+      const tmpCustom = state.customStart;
+      state.startPortId = state.endPortId;
+      state.customStart = state.customEnd;
+      state.endPortId = tmpId;
+      state.customEnd = tmpCustom;
+      if (Array.isArray(state.manualStopIds)) {
+        state.manualStopIds = [...state.manualStopIds].reverse();
+      }
+      els.startPortSelect.value = state.customStart ? 'custom' : state.startPortId;
+      els.endPortSelect.value = state.customEnd ? 'custom' : state.endPortId;
+      syncDistanceFromPorts(1.045);
+      updateDashboard();
+    });
+    document.getElementById('addFuelStopBtn').addEventListener('click', () => {
+      const { start, end } = getActiveEndpoints();
+      const currentEval = evaluateSpeed(state.speed);
+      const currentIds = Array.isArray(state.manualStopIds)
+        ? [...state.manualStopIds]
+        : (currentEval.stopHubs || []).map((h) => h.id);
+      const suggested = findOptimalBunkeringPorts(start, end, currentIds.length + 1);
+      const nextHub =
+        suggested.find((h) => !currentIds.includes(h.id)) ||
+        MED_PORTS.find((p) => p.bunkering && !currentIds.includes(p.id) && p.id !== state.startPortId && p.id !== state.endPortId);
+      if (nextHub) {
+        currentIds.push(nextHub.id);
+        state.manualStopIds = currentIds;
+        updateDashboard();
+      }
+    });
+    document.getElementById('resetAutoStopsBtn').addEventListener('click', () => {
+      state.manualStopIds = null;
+      updateDashboard();
+    });
+    document.getElementById('mapClickStartBtn').addEventListener('click', () => setMapClickTarget('start'));
+    document.getElementById('mapClickFuelBtn').addEventListener('click', () => setMapClickTarget('fuel'));
+    document.getElementById('mapClickEndBtn').addEventListener('click', () => setMapClickTarget('end'));
+
+    document.getElementById('mapLayerHybridBtn').addEventListener('click', () => {
+      state.mapLayer = 'hybrid';
+      if (mapTileLayer) mapTileLayer.setUrl(GOOGLE_TILE_URLS.hybrid);
+      document.getElementById('mapLayerHybridBtn').className = 'px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white font-semibold transition';
+      document.getElementById('mapLayerRoadBtn').className = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition';
+    });
+    document.getElementById('mapLayerRoadBtn').addEventListener('click', () => {
+      state.mapLayer = 'road';
+      if (mapTileLayer) mapTileLayer.setUrl(GOOGLE_TILE_URLS.road);
+      document.getElementById('mapLayerRoadBtn').className = 'px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white font-semibold transition';
+      document.getElementById('mapLayerHybridBtn').className = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition';
+    });
+
+    els.speedSlider.addEventListener('input', (e) => {
+      state.speed = parseFloat(e.target.value);
+      updateDashboard();
+    });
+    els.engineSelect.addEventListener('change', (e) => {
+      state.engine = e.target.value;
+      updateDashboard();
+    });
+    els.seaStateSelect.addEventListener('change', (e) => {
+      state.seaState = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.windSpeedSlider.addEventListener('input', (e) => {
+      state.windSpeed = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.windDirSlider.addEventListener('input', (e) => {
+      state.windDir = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    document.querySelectorAll('.rel-wind-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const relAngle = parseInt(btn.dataset.relWind, 10);
+        const { start, end } = getActiveEndpoints();
+        const hdg = calcInitialBearing(start.lat, start.lng, end.lat, end.lng);
+        const snappedDir = (Math.round((hdg + relAngle) / 5) * 5) % 360;
+        state.windDir = snappedDir;
+        els.windDirSlider.value = snappedDir;
+        updateDashboard();
+      });
+    });
+    els.seaSlider.addEventListener('input', (e) => {
+      state.seaPenaltyPct = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.tankSlider.addEventListener('input', (e) => {
+      state.tankCapacity = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.reserveSlider.addEventListener('input', (e) => {
+      state.reservePct = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.priceSlider.addEventListener('input', (e) => {
+      state.dieselPrice = parseFloat(e.target.value);
+      updateDashboard();
+    });
+    els.distSlider.addEventListener('input', (e) => {
+      state.baseDistance = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.detourSlider.addEventListener('input', (e) => {
+      state.detourPerStop = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    els.portTimeSlider.addEventListener('input', (e) => {
+      state.portTimeMins = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+
+    // Quick Route Distance Presets
+    document.getElementById('routeDirectBtn').addEventListener('click', () => {
+      syncDistanceFromPorts(1.0);
+      updateDashboard();
+    });
+    document.getElementById('routeCoastalBtn').addEventListener('click', () => {
+      syncDistanceFromPorts(1.08);
+      updateDashboard();
+    });
+
+    // Scenario Presets
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.preset;
+        const maxSpd = ENGINE_DATA[state.engine].maxSpeed;
+        const map = {
+          eco: 9.5,
+          hump: 15.0,
+          sweet: 24.5,
+          catalogue: 28.0,
+          wot: maxSpd
+        };
+        state.speed = map[preset] || 24.5;
+        els.speedSlider.value = state.speed;
+        updateDashboard();
+      });
+    });
+
+    // Reset Button
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = { ...DEFAULT_STATE };
+      els.startPortSelect.value = state.startPortId;
+      els.endPortSelect.value = state.endPortId;
+      els.speedSlider.value = state.speed;
+      els.engineSelect.value = state.engine;
+      els.seaStateSelect.value = String(state.seaState);
+      els.windSpeedSlider.value = state.windSpeed;
+      els.windDirSlider.value = state.windDir;
+      els.seaSlider.value = state.seaPenaltyPct;
+      els.tankSlider.value = state.tankCapacity;
+      els.reserveSlider.value = state.reservePct;
+      els.priceSlider.value = state.dieselPrice;
+      els.distSlider.value = state.baseDistance;
+      els.detourSlider.value = state.detourPerStop;
+      els.portTimeSlider.value = state.portTimeMins;
+      setMapClickTarget('start');
+      mapLastEndpointsKey = '';
+      updateDashboard();
+    });
+
+    // Dark / Light Theme Toggle
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      drawTelemetryChart();
+    });
+
+    // Responsive Resize Observer
+    window.addEventListener('resize', () => {
+      drawTelemetryChart();
+      if (passageMap) passageMap.invalidateSize();
+    });
+
+    // Initialize on Window Load
+    window.onload = function () {
+      populatePortDropdowns();
+      initPassageMap();
+      updateDashboard();
+    };
+  </script>
+</body>
+</html>
