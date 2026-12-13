@@ -238,6 +238,20 @@
               <span class="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400" id="seaValue">+0% Burn</span>
             </div>
 
+            <!-- Planned Departure & Live Forecast -->
+            <div class="rounded-xl border border-sky-500/30 bg-sky-500/5 p-2.5 space-y-2">
+              <div>
+                <label for="departureInput" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Planned Departure (local time)</label>
+                <input id="departureInput" type="datetime-local" class="w-full rounded-lg bg-white dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500" />
+              </div>
+              <label for="forecastToggle" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Live forecast per leg <span class="font-normal text-slate-500 dark:text-slate-400">(Open-Meteo)</span></span>
+                <input id="forecastToggle" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+              </label>
+              <p id="forecastStatus" class="text-[10px] leading-snug text-slate-500 dark:text-slate-400"></p>
+            </div>
+
+            <div id="manualMetoceanControls" class="space-y-3">
             <!-- Douglas Sea State Selector -->
             <div>
               <div class="flex items-center justify-between mb-1">
@@ -284,6 +298,8 @@
                 <button type="button" data-rel-wind="180" class="rel-wind-btn py-1 rounded-md text-[10px] font-mono font-semibold bg-slate-100 hover:bg-emerald-500/20 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700 transition">Follow</button>
               </div>
             </div>
+
+            </div><!-- /manualMetoceanControls -->
 
             <!-- Hull & Payload Fouling Allowance -->
             <div>
@@ -637,6 +653,27 @@
               <span class="hidden sm:inline text-slate-400 font-mono" id="mapBearingBadge">HDG 134° • 366 NM</span>
               <span class="text-sky-400 font-mono font-semibold" id="mapMetoceanBadge">SS 0–1 • Wind 5kt @ 135°</span>
             </div>
+          </div>
+        </section>
+
+        <!-- Windy Forecast Map -->
+        <section class="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800/90 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span>Windy Forecast Map</span>
+              <span class="text-[11px] font-normal px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">Use the time slider in the map to reach your departure</span>
+            </h2>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-[11px] font-medium" id="windyOverlayBtns">
+                <button data-overlay="wind" class="windy-ov px-2.5 py-1 rounded-lg">Wind</button>
+                <button data-overlay="gust" class="windy-ov px-2.5 py-1 rounded-lg">Gusts</button>
+                <button data-overlay="waves" class="windy-ov px-2.5 py-1 rounded-lg">Waves</button>
+              </div>
+              <a id="windyExternal" href="https://www.windy.com" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition">Windy ↗</a>
+            </div>
+          </div>
+          <div class="relative w-full h-[380px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+            <iframe id="windyFrame" title="Windy forecast map" class="w-full h-full" style="border:0" loading="lazy"></iframe>
           </div>
         </section>
 
@@ -1913,6 +1950,9 @@
       seaState: 0,       // Douglas Sea State 0..6
       windSpeed: 5,      // True wind speed in knots
       windDir: 135,      // True wind direction (coming FROM, 0-359°)
+      useForecast: true, // Live per-leg forecast (Open-Meteo); off = manual conditions below
+      departure: null,   // 'YYYY-MM-DDTHH:MM' local; null = default (tomorrow 06:30)
+      windyOverlay: 'wind',
       seaPenaltyPct: 0,  // Payload & hull fouling trim %
       baseDistance: 366,
       detourPerStop: 2,
@@ -2035,6 +2075,182 @@
       return `${hrs}h ${mins.toString().padStart(2, '0')}m`;
     }
 
+    // 3B. Live forecast (Open-Meteo weather + marine APIs, free, no key)
+    // Hourly wind/gusts/direction (knots) and wave height for points on a 0.25° grid, fetched in batches
+    // and cached. Lookups are synchronous; missing points are queued and the dashboard redraws when they land.
+    const Forecast = { points: new Map(), queue: new Set(), timer: null, inFlight: 0, lastFetch: null, errors: 0 };
+    const FORECAST_TTL_MS = 3 * 3600 * 1000;
+
+    function defaultDepartureString() {
+      const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(6, 30, 0, 0);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+    function departureMs(cfg = state) {
+      const t = new Date(cfg.departure || defaultDepartureString()).getTime();
+      return Number.isFinite(t) ? t : Date.now();
+    }
+    function fmtTime(ms, withDay = true) {
+      return new Date(ms).toLocaleString('en-GB', withDay
+        ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+        : { hour: '2-digit', minute: '2-digit' });
+    }
+    function fcKey(lat, lng) {
+      return `${(Math.round(lat * 4) / 4).toFixed(2)},${(Math.round(lng * 4) / 4).toFixed(2)}`;
+    }
+    function seaStateFromWave(h) {
+      if (h < 0.1) return 0; if (h < 0.5) return 2; if (h < 1.25) return 3; if (h < 2.5) return 4; if (h < 4) return 5; return 6;
+    }
+    function seaStateFromWind(kts) {
+      if (kts < 7) return 0; if (kts < 12) return 2; if (kts < 17) return 3; if (kts < 23) return 4; if (kts < 30) return 5; return 6;
+    }
+
+    // Returns {windKts, gustKts, dirDeg, waveM|null} | {status:'pending'|'beyond'|'error'}
+    function forecastAt(lat, lng, tMs) {
+      const key = fcKey(lat, lng);
+      const e = Forecast.points.get(key);
+      const stale = e && ((e.status === 'ok' && Date.now() - e.fetchedAt > FORECAST_TTL_MS) ||
+                          (e.status === 'error' && Date.now() - e.fetchedAt > 120000)); // retry failures after 2 min
+      if (!e || stale) {
+        if (!e || e.status !== 'pending') queueForecast(key);
+        if (!e || e.status === 'pending') return { status: 'pending' };
+      }
+      if (e.status === 'pending') return { status: 'pending' };
+      if (e.status === 'error') return { status: 'error' };
+      const w = e.weather;
+      const i = Math.round((tMs - w.t0) / 3.6e6);
+      if (i < 0 || i >= w.wind.length || w.wind[i] == null) return { status: 'beyond' };
+      let waveM = null;
+      if (e.marine) {
+        const j = Math.round((tMs - e.marine.t0) / 3.6e6);
+        if (j >= 0 && j < e.marine.wave.length && e.marine.wave[j] != null) waveM = e.marine.wave[j];
+      }
+      return { status: 'ok', windKts: w.wind[i], gustKts: w.gust[i], dirDeg: w.dir[i], waveM };
+    }
+
+    function queueForecast(key) {
+      Forecast.points.set(key, { status: 'pending' });
+      Forecast.queue.add(key);
+      if (!Forecast.timer) Forecast.timer = setTimeout(flushForecastQueue, 120);
+    }
+
+    async function flushForecastQueue() {
+      Forecast.timer = null;
+      const keys = [...Forecast.queue].slice(0, 50);
+      keys.forEach((k) => Forecast.queue.delete(k));
+      if (!keys.length) return;
+      if (Forecast.queue.size) Forecast.timer = setTimeout(flushForecastQueue, 50);
+      const lats = keys.map((k) => k.split(',')[0]).join(',');
+      const lngs = keys.map((k) => k.split(',')[1]).join(',');
+      const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}` +
+        `&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn&timeformat=unixtime&timezone=GMT&past_days=1&forecast_days=16`;
+      const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lngs}` +
+        `&hourly=wave_height&timeformat=unixtime&timezone=GMT&past_days=1&forecast_days=7`;
+      Forecast.inFlight++;
+      updateForecastStatus();
+      const asArray = (j) => (Array.isArray(j) ? j : [j]);
+      try {
+        const [wRes, mRes] = await Promise.allSettled([fetchJsonWithTimeout(wUrl, 20000), fetchJsonWithTimeout(mUrl, 20000)]);
+        if (wRes.status !== 'fulfilled') throw wRes.reason;
+        const wArr = asArray(wRes.value);
+        const mArr = mRes.status === 'fulfilled' ? asArray(mRes.value) : [];
+        keys.forEach((k, idx) => {
+          const w = wArr[idx] && wArr[idx].hourly;
+          if (!w || !w.time || !w.time.length) { Forecast.points.set(k, { status: 'error', fetchedAt: Date.now() }); return; }
+          const m = mArr[idx] && mArr[idx].hourly;
+          Forecast.points.set(k, {
+            status: 'ok',
+            fetchedAt: Date.now(),
+            weather: { t0: w.time[0] * 1000, wind: w.wind_speed_10m, gust: w.wind_gusts_10m, dir: w.wind_direction_10m },
+            marine: m && m.time && m.time.length ? { t0: m.time[0] * 1000, wave: m.wave_height } : null
+          });
+        });
+        Forecast.lastFetch = Date.now();
+      } catch (err) {
+        console.warn('Forecast fetch failed:', err);
+        Forecast.errors++;
+        keys.forEach((k) => Forecast.points.set(k, { status: 'error', fetchedAt: Date.now() }));
+      } finally {
+        Forecast.inFlight--;
+        scheduleForecastRedraw();
+      }
+    }
+
+    let forecastRedrawTimer = null;
+    function scheduleForecastRedraw() {
+      if (forecastRedrawTimer) return;
+      forecastRedrawTimer = setTimeout(() => { forecastRedrawTimer = null; updateDashboard(); }, 80);
+    }
+
+    function updateForecastStatus(res) {
+      const el = document.getElementById('forecastStatus');
+      if (!el) return;
+      if (!state.useForecast) {
+        el.textContent = 'Off – using the manual sea state and wind below for every leg.';
+        el.className = 'text-[10px] leading-snug text-slate-500 dark:text-slate-400';
+        return;
+      }
+      const legs = (res && res.legs) || [];
+      const pending = Forecast.inFlight > 0 || legs.some((l) => l.forecast && l.forecast.status === 'pending');
+      const beyond = legs.some((l) => l.forecast && (l.forecast.status === 'beyond' || l.forecast.status === 'partial'));
+      const errored = legs.some((l) => l.forecast && l.forecast.status === 'error');
+      let txt = '', cls = 'text-slate-500 dark:text-slate-400';
+      if (pending) txt = 'Loading forecast along the route…';
+      else if (errored) { txt = '⚠ Forecast unavailable (network) – manual conditions used.'; cls = 'text-rose-500 font-semibold'; }
+      else if (beyond) { txt = '⚠ All or part of the passage is beyond the forecast range (wind ~16 days, waves ~7 days) – manual conditions used there.'; cls = 'text-amber-600 dark:text-amber-400 font-semibold'; }
+      if (!pending && (errored || beyond)) txt += ' Set expected conditions below.';
+      if (!txt) txt = `Forecast applied to every leg${Forecast.lastFetch ? ` • fetched ${fmtTime(Forecast.lastFetch, false)}` : ''}. Manual sea/wind controls are ignored.`;
+      el.textContent = txt;
+      el.className = `text-[10px] leading-snug ${cls}`;
+    }
+
+    function pointAlongTrack(track, frac) {
+      if (!track || track.length < 2) return track ? track[0] : null;
+      const cum = [0];
+      for (let i = 1; i < track.length; i++) cum.push(cum[i - 1] + calcGeodesicNM(track[i - 1][0], track[i - 1][1], track[i][0], track[i][1]));
+      const target = frac * cum[cum.length - 1];
+      for (let i = 1; i < cum.length; i++) {
+        if (cum[i] >= target) {
+          const f = (target - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+          return [track[i - 1][0] + f * (track[i][0] - track[i - 1][0]), track[i - 1][1] + f * (track[i][1] - track[i - 1][1])];
+        }
+      }
+      return track[track.length - 1];
+    }
+
+    // Leg metocean from the forecast: 3 samples along the track at the times the boat passes them
+    function legMetFromForecast(track, heading, startMs, dist, speed, cfg) {
+      const manual = computeMetoceanEffects(heading, cfg);
+      const hours = dist / Math.max(1, speed * manual.sogMultiplier);
+      const fracs = [0.15, 0.5, 0.85];
+      let pen = 0, sog = 0, n = 0, okCount = 0, pend = false, beyond = false, err = false, wavesEst = false;
+      let windMax = 0, gustMax = 0, waveMax = null, ssMax = 0, mid = null, windMin = Infinity, waveMin = null;
+      fracs.forEach((fr, k) => {
+        const pt = pointAlongTrack(track, fr);
+        const fc = forecastAt(pt[0], pt[1], startMs + fr * hours * 3.6e6);
+        let m = manual;
+        if (fc.status === 'ok') {
+          okCount++;
+          const ss = fc.waveM != null ? seaStateFromWave(fc.waveM) : seaStateFromWind(fc.windKts);
+          if (fc.waveM == null) wavesEst = true;
+          m = computeMetoceanEffects(heading, { ...cfg, windSpeed: fc.windKts, windDir: fc.dirDeg, seaState: ss });
+          windMax = Math.max(windMax, fc.windKts); windMin = Math.min(windMin, fc.windKts);
+          gustMax = Math.max(gustMax, fc.gustKts || 0); ssMax = Math.max(ssMax, ss);
+          if (fc.waveM != null) { waveMax = Math.max(waveMax ?? 0, fc.waveM); waveMin = Math.min(waveMin ?? 99, fc.waveM); }
+          if (k === 1) mid = { ...fc, ss, aspect: m.aspectLabel };
+        } else if (fc.status === 'pending') pend = true;
+        else if (fc.status === 'beyond') beyond = true;
+        else err = true;
+        pen += m.netBurnPenaltyPct; sog += m.sogMultiplier; n++;
+      });
+      const status = pend ? 'pending' : err && !okCount ? 'error' : beyond && !okCount ? 'beyond' : okCount < n ? 'partial' : 'ok';
+      const midMet = mid ? computeMetoceanEffects(heading, { ...cfg, windSpeed: mid.windKts, windDir: mid.dirDeg, seaState: mid.ss }) : manual;
+      return {
+        met: { relativeAngleDeg: midMet.relativeAngleDeg, aspectLabel: midMet.aspectLabel, netBurnPenaltyPct: pen / n, sogMultiplier: sog / n },
+        info: { status, windMin: okCount ? windMin : null, windMax, gustMax, waveMin, waveMax, ssMax, wavesEst, mid }
+      };
+    }
+
     // 4. Passage Physics & Automatic Bunkering Optimizer
     function evaluateSpeed(speed, cfg = state) {
       const { start, end } = getActiveEndpoints();
@@ -2061,6 +2277,7 @@
       // Helper to build leg array using real geographic waypoints along chosen passage
       const buildCandidate = (stopsCount, waypointHubs) => {
         const legs = [];
+        let tCursor = departureMs(cfg);
         const nodes = [
           { id: start.id, short: start.short, name: start.name, lat: start.lat, lng: start.lng },
           ...waypointHubs.map((h) => ({ id: h.id, short: h.short, name: h.name, lat: h.lat, lng: h.lng })),
@@ -2076,9 +2293,26 @@
           const exitDetour = idx > 0 ? halfDetour : 0;
           const legDist = baseSegment + entryDetour + exitDetour;
           const legHeading = calcInitialBearing(fromNode.lat, fromNode.lng, toNode.lat, toNode.lng);
-          const legMet = computeMetoceanEffects(legHeading, cfg);
+          let legMet, forecast = null;
+          if (cfg.useForecast) {
+            const fx = legMetFromForecast(safeLeg.track, legHeading, tCursor, legDist, speed, cfg);
+            legMet = fx.met; forecast = fx.info;
+          } else {
+            legMet = computeMetoceanEffects(legHeading, cfg);
+          }
+          const legHoursEst = legDist / (speed * legMet.sogMultiplier);
+          const startMs = tCursor;
+          const endMs = tCursor + legHoursEst * 3.6e6;
+          tCursor = endMs + (idx < stopsCount ? cfg.portTimeMins * 60000 : 0);
+          const legSpecFuel = Math.max(12, baseFlow * (1 + legMet.netBurnPenaltyPct / 100)) / (speed * legMet.sogMultiplier);
+          const fuelAvail = idx === 0 ? startFuel : cfg.tankCapacity;
+          const legSafeRange = Math.max(0, fuelAvail - reserveFuel) / legSpecFuel;
 
           legs.push({
+            startMs,
+            endMs,
+            forecast,
+            legSafeRange,
             legNum: idx + 1,
             from: fromNode.short,
             to: toNode.short,
@@ -2099,9 +2333,8 @@
 
         const maxLegDist = Math.max(...legs.map((l) => l.distance));
         // Leg 1 is limited by the fuel actually on board at departure; later legs start from a full tank
-        const feasible =
-          legs[0].distance <= firstLegRange + 0.01 &&
-          legs.slice(1).every((l) => l.distance <= safeRange + 0.01);
+        // (each leg checked against its own conditions – forecast or manual)
+        const feasible = legs.every((l) => l.distance <= l.legSafeRange + 0.01);
         return {
           stopsCount,
           legs,
@@ -2197,6 +2430,16 @@
 
       const totalPortHours = (chosen.stopsCount * cfg.portTimeMins) / 60;
       const totalDoorToDoorHours = totalNavHours + totalPortHours;
+      // With the live forecast on, headline figures are passage averages of the forecast legs
+      let sumMet = metocean, sumFlow = adjustedFlow, sumSOG = effectiveSOG, sumSpec = specificFuel, sumRange = safeRange;
+      if (cfg.useForecast && totalNavHours > 0) {
+        sumSOG = totalDistance / totalNavHours;
+        sumFlow = totalFuelBurned / totalNavHours;
+        sumSpec = totalFuelBurned / totalDistance;
+        sumRange = usableFuel / sumSpec;
+        const avgPen = chosen.legs.reduce((a, l) => a + l.legMet.netBurnPenaltyPct * l.distance, 0) / totalDistance;
+        sumMet = { ...chosen.legs[0].legMet, netBurnPenaltyPct: avgPen, sogMultiplier: sumSOG / speed };
+      }
       const totalCost = totalFuelBurned * cfg.dieselPrice;
       const finalRemainingFuel = chosen.legs[chosen.legs.length - 1].arrivalFuel;
       const finalRemainingPct = chosen.legs[chosen.legs.length - 1].arrivalPct;
@@ -2217,16 +2460,18 @@
 
       return {
         speed,
-        effectiveSOG,
-        metocean,
+        effectiveSOG: sumSOG,
+        metocean: sumMet,
         baseFlow,
-        adjustedFlow,
-        specificFuel,
+        adjustedFlow: sumFlow,
+        specificFuel: sumSpec,
         usableFuel,
         reserveFuel,
-        safeRange,
+        safeRange: sumRange,
         startFuel,
-        firstLegRange,
+        firstLegRange: chosen.legs[0].legSafeRange,
+        departureMs: chosen.legs[0].startMs,
+        arrivalMs: chosen.legs[chosen.legs.length - 1].endMs,
         stopsCount: chosen.stopsCount,
         portNames: chosen.portNames,
         stopHubs: chosen.stopHubs,
@@ -2249,6 +2494,19 @@
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals
       });
+    }
+
+    function forecastLegText(fc) {
+      if (fc.status === 'pending') return 'Forecast: loading…';
+      if (fc.status === 'error') return 'Forecast unavailable – manual conditions used';
+      if (fc.status === 'beyond') return 'Beyond forecast range – manual conditions used';
+      const range = (a, b, d = 0) => (Math.abs(a - b) < (d ? 0.05 : 0.5) ? `${b.toFixed(d)}` : `${a.toFixed(d)}–${b.toFixed(d)}`);
+      let t = `Forecast: ${range(fc.windMin, fc.windMax)} kt`;
+      if (fc.gustMax) t += ` (gusts ${Math.round(fc.gustMax)})`;
+      if (fc.mid) t += ` from ${Math.round(fc.mid.dirDeg).toString().padStart(3, '0')}° ${getCompassOctant(fc.mid.dirDeg)} (${fc.mid.aspect})`;
+      t += fc.waveMax != null ? ` • waves ${range(fc.waveMin, fc.waveMax, 1)} m (SS${fc.ssMax})` : ` • SS${fc.ssMax} est. from wind`;
+      if (fc.status === 'partial') t += ' • partly beyond forecast range';
+      return t;
     }
 
     function clearanceLabel() {
@@ -2360,6 +2618,18 @@
       // Evaluate current speed
       const res = evaluateSpeed(state.speed);
 
+      // Forecast toggle state: dim manual wind/sea controls when the live forecast drives the legs
+      const manualBox = document.getElementById('manualMetoceanControls');
+      // ...but keep them usable whenever any leg falls back to manual conditions (no network / beyond range)
+      const fallback = res.legs.some((l) => l.forecast && ['error', 'beyond', 'partial'].includes(l.forecast.status));
+      const lockManual = state.useForecast && !fallback;
+      if (manualBox) {
+        manualBox.style.opacity = lockManual ? '0.45' : '1';
+        manualBox.querySelectorAll('input,select,button').forEach((el) => { el.disabled = lockManual; });
+      }
+      updateForecastStatus(res);
+      updateWindyFrame();
+
       // Coastline source & clearance readouts
       const coastBadge = document.getElementById('coastSourceBadge');
       if (coastBadge) {
@@ -2397,9 +2667,10 @@
       const { start, end } = getActiveEndpoints();
       els.headerStartLabel.textContent = start.name;
       els.headerEndLabel.textContent = end.name;
-      els.tableSubtitle.textContent = state.startFuelPct >= 100
+      const etdEta = ` ETD ${fmtTime(res.departureMs)} → ETA ${fmtTime(res.arrivalMs)}.`;
+      els.tableSubtitle.textContent = (state.startFuelPct >= 100
         ? `Assumes full tank departure from ${start.name} and top-off to 100% capacity at each scheduled fuel dock.`
-        : `Departs ${start.name} with ${state.startFuelPct}% (${formatNumber(Math.round(res.startFuel))} L) on board; tops off to 100% capacity at each scheduled fuel dock.`;
+        : `Departs ${start.name} with ${state.startFuelPct}% (${formatNumber(Math.round(res.startFuel))} L) on board; tops off to 100% capacity at each scheduled fuel dock.`) + etdEta;
       const sfWarn = document.getElementById('startFuelWarning');
       if (state.startFuelPct <= state.reservePct) {
         sfWarn.textContent = `⚠ At or below the ${state.reservePct}% safety reserve – refuel before departure.`;
@@ -2419,7 +2690,17 @@
       els.openGoogleMapsExternal.href = gmapsUrl;
       const bearing = calcInitialBearing(start.lat, start.lng, end.lat, end.lng);
       els.mapBearingBadge.textContent = `HDG ${bearing.toString().padStart(3, '0')}° • ${Math.round(res.totalDistance)} NM`;
-      els.mapMetoceanBadge.textContent = `SS ${state.seaState} • Wind ${state.windSpeed}kt @ ${state.windDir}° (${res.metocean.aspectLabel})`;
+      if (state.useForecast) {
+        const fl = res.legs.map((l) => l.forecast).filter((x) => x && x.windMin != null);
+        els.mapMetoceanBadge.textContent = fl.length
+          ? `Forecast • wind up to ${Math.round(Math.max(...fl.map((x) => x.windMax)))} kt` +
+            (fl.some((x) => x.waveMax != null) ? ` • waves up to ${Math.max(...fl.map((x) => x.waveMax || 0)).toFixed(1)} m` : '')
+          : res.legs.some((l) => l.forecast && l.forecast.status === 'pending')
+            ? 'Forecast loading…'
+            : `No forecast – manual: SS ${state.seaState} • Wind ${state.windSpeed}kt @ ${state.windDir}°`;
+      } else {
+        els.mapMetoceanBadge.textContent = `SS ${state.seaState} • Wind ${state.windSpeed}kt @ ${state.windDir}° (${res.metocean.aspectLabel})`;
+      }
 
       // Update Top Regime Pill
       const colorStyles = {
@@ -2507,6 +2788,10 @@
                 <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                   HDG ${leg.legHeading.toString().padStart(3, '0')}° • ${leg.legMet.aspectLabel} Wind • SOG ${leg.effectiveSOG.toFixed(1)} kts
                 </div>
+                <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                  ETD ${fmtTime(leg.startMs)} → ETA ${fmtTime(leg.endMs, new Date(leg.endMs).toDateString() !== new Date(leg.startMs).toDateString())}
+                </div>
+                ${leg.forecast ? `<div class="text-[10px] font-mono mt-0.5 ${leg.forecast.status === 'ok' ? 'text-sky-600 dark:text-sky-400' : 'text-amber-600 dark:text-amber-400'}">${forecastLegText(leg.forecast)}</div>` : ''}
                 <div class="text-[10px] font-mono mt-0.5 ${leg.routeOk ? 'text-cyan-600 dark:text-cyan-400' : 'text-rose-500 font-semibold'}">
                   ${leg.routeOk
                     ? `Closest approach to land: ${formatClearance(leg.minClearanceNM)} (min ${clearanceLabel()}) • ${(leg.offshoreWaypoints || []).length} WPT` +
@@ -2904,10 +3189,12 @@
         .addTo(mapRouteLayer);
 
       // Mid-Passage Wind & Swell Direction Vector Indicator
-      if (state.windSpeed > 0 || state.seaState > 0) {
+      const fc0 = state.useForecast && res.legs[0] && res.legs[0].forecast && res.legs[0].forecast.mid;
+      const arrowWind = fc0 ? { spd: Math.round(fc0.windKts), dir: Math.round(fc0.dirDeg), ss: fc0.ss } : { spd: state.windSpeed, dir: state.windDir, ss: state.seaState };
+      if (arrowWind.spd > 0 || arrowWind.ss > 0) {
         const midLat = (start.lat + end.lat) / 2;
         const midLng = (start.lng + end.lng) / 2;
-        const blowTowardDeg = (state.windDir + 180) % 360;
+        const blowTowardDeg = (arrowWind.dir + 180) % 360;
         const windArrowIcon = L.divIcon({
           className: 'wind-vector-pin',
           html: `
@@ -2918,7 +3205,7 @@
                 </svg>
               </div>
               <div style="margin-top:2px;background:rgba(11,17,32,0.88);color:#BAE6FD;padding:1px 5px;border-radius:4px;font-size:9px;font-family:monospace;white-space:nowrap;border:1px solid rgba(56,189,248,0.3);">
-                ${state.windSpeed}kt ${getCompassOctant(state.windDir)} • SS${state.seaState}
+                ${arrowWind.spd}kt ${getCompassOctant(arrowWind.dir)} • SS${arrowWind.ss}${fc0 ? ' (fcst)' : ''}
               </div>
             </div>
           `,
@@ -3032,6 +3319,27 @@
       startBtn.className = target === 'start' ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition' : inactiveCls;
       fuelBtn.className = target === 'fuel' ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-semibold transition' : inactiveCls;
       endBtn.className = target === 'end' ? 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold transition' : inactiveCls;
+    }
+
+    // 7C. Windy embedded forecast map (free embed widget)
+    let lastWindySrc = '';
+    function updateWindyFrame() {
+      const frame = document.getElementById('windyFrame');
+      if (!frame) return;
+      const { start, end } = getActiveEndpoints();
+      const lat = ((start.lat + end.lat) / 2).toFixed(3), lon = ((start.lng + end.lng) / 2).toFixed(3);
+      const span = Math.max(Math.abs(start.lat - end.lat), Math.abs(start.lng - end.lng));
+      const zoom = span > 8 ? 5 : span > 4 ? 6 : span > 1.5 ? 7 : span > 0.5 ? 8 : 9;
+      const ov = state.windyOverlay || 'wind';
+      const src = `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${end.lat.toFixed(3)}&detailLon=${end.lng.toFixed(3)}` +
+        `&width=650&height=450&zoom=${zoom}&level=surface&overlay=${ov}&product=ecmwf&menu=&message=true&marker=true&calendar=now` +
+        `&pressure=true&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1`;
+      if (src !== lastWindySrc) { frame.src = src; lastWindySrc = src; }
+      const ext = document.getElementById('windyExternal');
+      if (ext) ext.href = `https://www.windy.com/?${ov},${lat},${lon},${zoom}`;
+      document.querySelectorAll('.windy-ov').forEach((b) => {
+        b.className = `windy-ov px-2.5 py-1 rounded-lg ${b.dataset.overlay === ov ? 'bg-sky-500 text-slate-950 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-sky-400'}`;
+      });
     }
 
     // 8. Multi-Panel Telemetry Chart Renderer (High-DPI Responsive HTML5 Canvas)
@@ -3573,6 +3881,18 @@
       state.engine = e.target.value;
       updateDashboard();
     });
+    document.getElementById('departureInput').addEventListener('change', (e) => {
+      state.departure = e.target.value || null;
+      updateDashboard();
+    });
+    document.getElementById('forecastToggle').addEventListener('change', (e) => {
+      state.useForecast = e.target.checked;
+      updateDashboard();
+    });
+    document.querySelectorAll('.windy-ov').forEach((b) => b.addEventListener('click', () => {
+      state.windyOverlay = b.dataset.overlay;
+      updateWindyFrame();
+    }));
     els.seaStateSelect.addEventListener('change', (e) => {
       state.seaState = parseInt(e.target.value, 10);
       updateDashboard();
@@ -3676,6 +3996,9 @@
       els.tankSlider.value = state.tankCapacity;
       els.reserveSlider.value = state.reservePct;
       document.getElementById('startFuelSlider').value = state.startFuelPct;
+      state.departure = defaultDepartureString();
+      document.getElementById('departureInput').value = state.departure;
+      document.getElementById('forecastToggle').checked = state.useForecast;
       els.priceSlider.value = state.dieselPrice;
       els.distSlider.value = state.baseDistance;
       els.detourSlider.value = state.detourPerStop;
@@ -3702,6 +4025,8 @@
     // Initialize on Window Load
     window.onload = async function () {
       populatePortDropdowns();
+      state.departure = defaultDepartureString();
+      document.getElementById('departureInput').value = state.departure;
       await ensureLeaflet();
       initPassageMap();
       initBuiltinCoast();
