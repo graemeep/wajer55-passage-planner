@@ -4,38 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wajer 55 Passage Planner & Fuel Optimizer — Monaco to Naples</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Compiled Tailwind (build: npx tailwindcss@3 -i ./src/input.css -o ./tailwind.css --minify) -->
+  <link rel="stylesheet" href="tailwind.css" onerror="window.__twFallback && window.__twFallback()" />
+  <script>
+    // If the compiled tailwind.css isn't deployed yet, fall back to the Tailwind Play CDN so the page still renders.
+    window.__twFallback = function () {
+      if (window.__twFallbackDone) return;
+      window.__twFallbackDone = true;
+      var s = document.createElement('script');
+      s.src = 'https://cdn.tailwindcss.com';
+      s.onload = function () {
+        tailwind.config = {
+          darkMode: 'class',
+          theme: { extend: {
+            fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+            colors: { bridge: { bg: '#0B1120', panel: '#111827', card: '#162033', border: '#1E293B', cyan: '#38BDF8', amber: '#F59E0B', emerald: '#10B981', coral: '#F43F5E' } }
+          } }
+        };
+      };
+      document.head.appendChild(s);
+    };
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <!-- Leaflet Interactive Map & Google Maps Hybrid Tiles -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            bridge: {
-              bg: '#0B1120',
-              panel: '#111827',
-              card: '#162033',
-              border: '#1E293B',
-              cyan: '#38BDF8',
-              amber: '#F59E0B',
-              emerald: '#10B981',
-              coral: '#F43F5E',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <!-- Leaflet is loaded at runtime with CDN fallbacks (cdnjs → jsDelivr → unpkg); see ensureLeaflet() -->
   <style>
     /* Custom marine glass-bridge range sliders */
     input[type="range"] {
@@ -405,6 +399,21 @@
             </div>
           </div>
 
+          <!-- Departure Fuel Level -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="startFuelSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Fuel on Board at Departure</label>
+              <span class="font-mono text-xs font-bold text-sky-600 dark:text-sky-400" id="startFuelValue">100% (2,320 L)</span>
+            </div>
+            <input id="startFuelSlider" type="range" min="5" max="100" step="1" value="100" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
+              <span>5%</span>
+              <span>50%</span>
+              <span>Full</span>
+            </div>
+            <p id="startFuelWarning" class="hidden mt-1 text-[10px] font-semibold text-rose-500"></p>
+          </div>
+
           <!-- Safety Fuel Reserve -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
@@ -445,6 +454,22 @@
             </div>
           </div>
 
+          <!-- Minimum Shore Clearance -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="clearanceSelect" class="text-xs font-medium text-slate-700 dark:text-slate-300">Min. Clearance Off Land</label>
+              <span id="coastSourceBadge" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">COAST: LOADING…</span>
+            </div>
+            <select id="clearanceSelect" class="w-full rounded-xl bg-slate-100 dark:bg-[#162033] border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500">
+              <option value="100" selected>100 m (0.05 NM)</option>
+              <option value="463">0.25 NM</option>
+              <option value="926">0.5 NM</option>
+              <option value="1852">1 NM</option>
+              <option value="3704">2 NM</option>
+            </select>
+            <p class="mt-1 text-[10px] leading-snug text-slate-500 dark:text-slate-400">Applied to every leg between harbour approach points; harbour entry/exit is exempt.</p>
+          </div>
+
           <!-- Base Route Distance -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
@@ -457,10 +482,10 @@
           <!-- Detour per Stop -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label for="detourSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Detour per Refill Stop</label>
-              <span class="font-mono text-xs font-bold text-amber-600 dark:text-amber-400" id="detourValue">+8 NM</span>
+              <label for="detourSlider" class="text-xs font-medium text-slate-700 dark:text-slate-300">Harbour Manoeuvring per Stop</label>
+              <span class="font-mono text-xs font-bold text-amber-600 dark:text-amber-400" id="detourValue">+2 NM</span>
             </div>
-            <input id="detourSlider" type="range" min="0" max="20" step="1" value="8" class="w-full" />
+            <input id="detourSlider" type="range" min="0" max="20" step="1" value="2" class="w-full" />
           </div>
 
           <!-- Port & Bunkering Time per Stop -->
@@ -601,13 +626,14 @@
           <!-- Map Viewport -->
           <div class="relative w-full h-[360px] sm:h-[400px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
             <div id="passageMap" class="w-full h-full"></div>
+            <div id="mapStatus" class="hidden absolute top-3 right-3 z-[450] max-w-[70%] rounded-lg bg-slate-900/90 text-slate-100 border border-amber-500/40 px-2.5 py-1.5 text-[10px] font-mono shadow-lg"></div>
 
             <!-- Floating Map Legend Overlay -->
             <div class="absolute bottom-3 left-3 z-[400] rounded-xl bg-slate-900/90 text-slate-100 border border-slate-700/80 px-3 py-2 text-[11px] flex flex-wrap items-center gap-3 shadow-lg bridge-glass">
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>Start</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Refuel Marina</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>Destination</span>
-              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>≥100 yd Offshore WPT</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span><span id="mapWptLegend">≥100 m Offshore WPT</span></span>
               <span class="hidden sm:inline text-slate-400 font-mono" id="mapBearingBadge">HDG 134° • 366 NM</span>
               <span class="text-sky-400 font-mono font-semibold" id="mapMetoceanBadge">SS 0–1 • Wind 5kt @ 135°</span>
             </div>
@@ -778,44 +804,180 @@
     };
 
     // 1B. Mediterranean Marinas & Bunkering Hubs Database
+    // bunkering:true = marina/port with a fuel berth able to take a ~17 m / 1.1 m draft Wajer 55.
+    // gw = offshore approach point just outside the entrance (start/end of the shore-clearance-checked track).
+    // Coordinates and fuel availability are planning data – confirm fuel-dock hours/season, depths and
+    // berth availability with the marina (VHF/phone) before relying on any stop.
     const MED_PORTS = [
-      { id: 'barcelona', name: 'Port Vell, Barcelona', short: 'Barcelona', lat: 41.3765, lng: 2.1852, bunkering: true },
-      { id: 'palma', name: 'Club de Mar, Palma de Mallorca', short: 'Palma', lat: 39.5535, lng: 2.6265, bunkering: true },
-      { id: 'ibiza', name: 'Marina Ibiza, Ibiza', short: 'Ibiza', lat: 38.9125, lng: 1.4452, bunkering: true },
-      { id: 'marseille', name: 'Vieux-Port, Marseille', short: 'Marseille', lat: 43.2951, lng: 5.3744, bunkering: true },
-      { id: 'sanary', name: 'Port de Sanary-sur-Mer', short: 'Sanary-sur-Mer', lat: 43.1169, lng: 5.7994, bunkering: true },
-      { id: 'porquerolles', name: 'Île de Porquerolles (Le Porquerollais)', short: 'Porquerolles', lat: 43.0014, lng: 6.2031, bunkering: false },
-      { id: 'portcros', name: 'Île de Port-Cros (Port-Man / Village)', short: 'Port-Cros', lat: 43.0069, lng: 6.3842, bunkering: false },
-      { id: 'pampelonne', name: 'Pampelonne Beach, Saint-Tropez', short: 'Pampelonne Beach', lat: 43.2261, lng: 6.6664, bunkering: false },
-      { id: 'sttropez', name: 'Port de Saint-Tropez', short: 'Saint-Tropez', lat: 43.2727, lng: 6.6386, bunkering: true },
-      { id: 'cannes', name: 'Vieux Port de Cannes', short: 'Cannes', lat: 43.5503, lng: 7.0132, bunkering: true },
-      { id: 'antibes', name: 'Port Vauban, Antibes', short: 'Antibes', lat: 43.5847, lng: 7.1278, bunkering: true },
-      { id: 'capferrat', name: 'Port de Saint-Jean-Cap-Ferrat', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6881, lng: 7.3339, bunkering: true },
-      { id: 'monaco', name: 'Port Hercule, Monaco', short: 'Monaco', lat: 43.7347, lng: 7.4239, bunkering: true },
-      { id: 'sanremo', name: 'Portosole, Sanremo', short: 'Sanremo', lat: 43.8169, lng: 7.7891, bunkering: true },
-      { id: 'genoa', name: 'Marina Porto Antico, Genoa', short: 'Genoa', lat: 44.4072, lng: 8.9261, bunkering: true },
-      { id: 'portofino', name: 'Marina di Portofino', short: 'Portofino', lat: 44.3033, lng: 9.2106, bunkering: false },
-      { id: 'laspezia', name: 'Porto Mirabello, La Spezia', short: 'La Spezia', lat: 44.1014, lng: 9.8286, bunkering: true },
-      { id: 'viareggio', name: 'Porto di Viareggio', short: 'Viareggio', lat: 43.8647, lng: 10.2367, bunkering: true },
-      { id: 'livorno', name: 'Porto Mediceo, Livorno', short: 'Livorno', lat: 43.5494, lng: 10.3031, bunkering: true },
-      { id: 'calvi', name: 'Port de Plaisance, Calvi (Corsica)', short: 'Calvi', lat: 42.5661, lng: 8.7592, bunkering: true },
-      { id: 'elba', name: 'Portoferraio, Elba', short: 'Portoferraio (Elba)', lat: 42.8122, lng: 10.3311, bunkering: true },
-      { id: 'puntaala', name: 'Marina di Punta Ala', short: 'Punta Ala', lat: 42.8058, lng: 10.7364, bunkering: true },
-      { id: 'bonifacio', name: 'Port de Bonifacio (Corsica)', short: 'Bonifacio', lat: 41.3872, lng: 9.1569, bunkering: true },
-      { id: 'portocervo', name: 'Marina di Porto Cervo (Sardinia)', short: 'Porto Cervo', lat: 41.1353, lng: 9.5356, bunkering: true },
-      { id: 'argentario', name: 'Marina di Cala Galera (Argentario)', short: 'Cala Galera', lat: 42.4086, lng: 11.2094, bunkering: true },
-      { id: 'civitavecchia', name: 'Riva di Traiano (Civitavecchia)', short: 'Riva di Traiano', lat: 42.0672, lng: 11.8161, bunkering: true },
-      { id: 'ostia', name: 'Porto Turistico di Roma (Ostia)', short: 'Ostia (Rome)', lat: 41.7375, lng: 12.2489, bunkering: true },
-      { id: 'gaeta', name: 'Base Nautica Flavio Gioia, Gaeta', short: 'Gaeta', lat: 41.2131, lng: 13.5758, bunkering: true },
-      { id: 'ischia', name: 'Porto d’Ischia', short: 'Ischia', lat: 40.7458, lng: 13.9436, bunkering: true },
-      { id: 'naples', name: 'Porto di Mergellina, Naples', short: 'Naples', lat: 40.8247, lng: 14.2225, bunkering: true },
-      { id: 'capri', name: 'Marina Grande, Capri', short: 'Capri', lat: 40.5553, lng: 14.2422, bunkering: true },
-      { id: 'amalfi', name: 'Porto Turistico di Amalfi', short: 'Amalfi', lat: 40.6319, lng: 14.6022, bunkering: true },
-      { id: 'palermo', name: 'Marina Villa Igiea, Palermo', short: 'Palermo', lat: 38.1444, lng: 13.3711, bunkering: true }
+      // ---------------- SPAIN – Andalucía / Murcia / Valencia ----------------
+      { id: 'sotogrande', country: 'Spain', name: 'Puerto Sotogrande', short: 'Sotogrande', lat: 36.2890, lng: -5.2700, gw: [36.284, -5.258], bunkering: true },
+      { id: 'banus', country: 'Spain', name: 'Puerto José Banús, Marbella', short: 'Puerto Banús', lat: 36.4845, lng: -4.9530, gw: [36.477, -4.950], bunkering: true },
+      { id: 'benalmadena', country: 'Spain', name: 'Puerto Marina Benalmádena', short: 'Benalmádena', lat: 36.5960, lng: -4.5130, gw: [36.589, -4.507], bunkering: true },
+      { id: 'almerimar', country: 'Spain', name: 'Puerto de Almerimar', short: 'Almerimar', lat: 36.6970, lng: -2.7990, gw: [36.689, -2.794], bunkering: true },
+      { id: 'cartagena', country: 'Spain', name: 'Yacht Port Cartagena', short: 'Cartagena', lat: 37.5985, lng: -0.9800, gw: [37.578, -0.982], bunkering: true },
+      { id: 'torrevieja', country: 'Spain', name: 'Marina Salinas, Torrevieja', short: 'Torrevieja', lat: 37.9725, lng: -0.6880, gw: [37.963, -0.680], bunkering: true },
+      { id: 'alicante', country: 'Spain', name: 'Marina Alicante', short: 'Alicante', lat: 38.3400, lng: -0.4850, gw: [38.329, -0.478], bunkering: true },
+      { id: 'javea', country: 'Spain', name: 'Club Náutico de Jávea', short: 'Jávea', lat: 38.7955, lng: 0.1860, gw: [38.796, 0.199], bunkering: true },
+      { id: 'denia', country: 'Spain', name: 'Marina de Dénia', short: 'Dénia', lat: 38.8435, lng: 0.1120, gw: [38.851, 0.126], bunkering: true },
+      { id: 'valencia', country: 'Spain', name: 'Marina de València', short: 'Valencia', lat: 39.4610, lng: -0.3240, gw: [39.452, -0.306], bunkering: true },
+      { id: 'castellon', country: 'Spain', name: 'Real Club Náutico de Castellón', short: 'Castellón', lat: 39.9690, lng: 0.0200, gw: [39.953, 0.032], bunkering: true },
+      { id: 'vinaros', country: 'Spain', name: 'Port de Vinaròs', short: 'Vinaròs', lat: 40.4660, lng: 0.4790, gw: [40.459, 0.487], bunkering: true },
+      // ---------------- SPAIN – Catalonia / Costa Brava ----------------
+      { id: 'ametlla', country: 'Spain', name: "Port de l'Ametlla de Mar", short: "L'Ametlla de Mar", lat: 40.8810, lng: 0.8020, gw: [40.875, 0.810], bunkering: true },
+      { id: 'cambrils', country: 'Spain', name: 'Port de Cambrils', short: 'Cambrils', lat: 41.0650, lng: 1.0610, gw: [41.059, 1.067], bunkering: true },
+      { id: 'tarragona', country: 'Spain', name: 'Port Tarraco, Tarragona', short: 'Tarragona', lat: 41.1050, lng: 1.2430, gw: [41.093, 1.252], bunkering: true },
+      { id: 'vilanova', country: 'Spain', name: 'Port de Vilanova i la Geltrú', short: 'Vilanova', lat: 41.2135, lng: 1.7290, gw: [41.204, 1.736], bunkering: true },
+      { id: 'sitges', country: 'Spain', name: 'Port de Sitges-Aiguadolç', short: 'Sitges', lat: 41.2355, lng: 1.8235, gw: [41.228, 1.827], bunkering: true },
+      { id: 'ginesta', country: 'Spain', name: 'Port Ginesta, Castelldefels', short: 'Port Ginesta', lat: 41.2595, lng: 1.9285, gw: [41.252, 1.931], bunkering: true },
+      { id: 'barcelona', country: 'Spain', name: 'OneOcean Port Vell, Barcelona', short: 'Barcelona', lat: 41.3765, lng: 2.1852, gw: [41.362, 2.200], bunkering: true },
+      { id: 'olimpic', country: 'Spain', name: 'Port Olímpic, Barcelona', short: 'Port Olímpic', lat: 41.3855, lng: 2.2015, gw: [41.377, 2.211], bunkering: true },
+      { id: 'masnou', country: 'Spain', name: 'Port del Masnou', short: 'El Masnou', lat: 41.4760, lng: 2.3150, gw: [41.469, 2.321], bunkering: true },
+      { id: 'balis', country: 'Spain', name: 'Port Balís, Sant Andreu de Llavaneres', short: 'Port Balís', lat: 41.5560, lng: 2.5090, gw: [41.549, 2.516], bunkering: true },
+      { id: 'blanes', country: 'Spain', name: 'Port de Blanes', short: 'Blanes', lat: 41.6740, lng: 2.7960, gw: [41.667, 2.801], bunkering: true },
+      { id: 'santfeliu', country: 'Spain', name: 'Port de Sant Feliu de Guíxols', short: 'Sant Feliu', lat: 41.7790, lng: 3.0300, gw: [41.771, 3.041], bunkering: true },
+      { id: 'portdaro', country: 'Spain', name: "Port d'Aro, Platja d'Aro", short: "Port d'Aro", lat: 41.8085, lng: 3.0655, gw: [41.801, 3.076], bunkering: true },
+      { id: 'palamos', country: 'Spain', name: 'Marina Palamós', short: 'Palamós', lat: 41.8460, lng: 3.1250, gw: [41.839, 3.137], bunkering: true },
+      { id: 'estartit', country: 'Spain', name: "Port de l'Estartit", short: "L'Estartit", lat: 42.0540, lng: 3.2050, gw: [42.049, 3.217], bunkering: true },
+      { id: 'lescala', country: 'Spain', name: "Port de l'Escala", short: "L'Escala", lat: 42.1215, lng: 3.1365, gw: [42.124, 3.152], bunkering: true },
+      { id: 'roses', country: 'Spain', name: 'Port Esportiu de Roses', short: 'Roses', lat: 42.2575, lng: 3.1830, gw: [42.249, 3.192], bunkering: true },
+      // ---------------- SPAIN – Balearics ----------------
+      { id: 'palma', country: 'Spain', name: 'Club de Mar, Palma de Mallorca', short: 'Palma', lat: 39.5535, lng: 2.6265, gw: [39.535, 2.630], bunkering: true },
+      { id: 'portals', country: 'Spain', name: 'Puerto Portals, Mallorca', short: 'Puerto Portals', lat: 39.5310, lng: 2.5680, gw: [39.525, 2.573], bunkering: true },
+      { id: 'adriano', country: 'Spain', name: 'Port Adriano, Mallorca', short: 'Port Adriano', lat: 39.4890, lng: 2.4770, gw: [39.483, 2.475], bunkering: true },
+      { id: 'andratx', country: 'Spain', name: "Port d'Andratx, Mallorca", short: 'Andratx', lat: 39.5440, lng: 2.3850, gw: [39.539, 2.369], bunkering: true },
+      { id: 'soller', country: 'Spain', name: 'Port de Sóller, Mallorca', short: 'Sóller', lat: 39.7960, lng: 2.6950, gw: [39.802, 2.683], bunkering: true },
+      { id: 'pollenca', country: 'Spain', name: 'Port de Pollença, Mallorca', short: 'Pollença', lat: 39.9050, lng: 3.0860, gw: [39.899, 3.103], bunkering: true },
+      { id: 'alcudia', country: 'Spain', name: 'Alcudiamar, Mallorca', short: 'Alcúdia', lat: 39.8370, lng: 3.1360, gw: [39.830, 3.148], bunkering: true },
+      { id: 'calador', country: 'Spain', name: "Marina Cala d'Or, Mallorca", short: "Cala d'Or", lat: 39.3720, lng: 3.2270, gw: [39.367, 3.242], bunkering: true },
+      { id: 'mahon', country: 'Spain', name: 'Port de Maó, Menorca', short: 'Mahón', lat: 39.8890, lng: 4.2650, gw: [39.870, 4.312], bunkering: true },
+      { id: 'ciutadella', country: 'Spain', name: 'Port de Ciutadella, Menorca', short: 'Ciutadella', lat: 40.0010, lng: 3.8370, gw: [39.998, 3.823], bunkering: true },
+      { id: 'ibiza', country: 'Spain', name: 'Marina Ibiza, Ibiza', short: 'Ibiza', lat: 38.9125, lng: 1.4452, gw: [38.898, 1.455], bunkering: true },
+      { id: 'santaeulalia', country: 'Spain', name: 'Port de Santa Eulària, Ibiza', short: 'Santa Eulària', lat: 38.9840, lng: 1.5390, gw: [38.979, 1.547], bunkering: true },
+      { id: 'santantoni', country: 'Spain', name: 'Port de Sant Antoni, Ibiza', short: 'Sant Antoni', lat: 38.9770, lng: 1.3000, gw: [38.975, 1.286], bunkering: true },
+      { id: 'formentera', country: 'Spain', name: 'Marina de Formentera, La Savina', short: 'Formentera', lat: 38.7350, lng: 1.4180, gw: [38.744, 1.421], bunkering: true },
+
+      // ---------------- FRANCE – Occitanie / Provence ----------------
+      { id: 'portvendres', country: 'France', name: 'Port-Vendres', short: 'Port-Vendres', lat: 42.5190, lng: 3.1080, gw: [42.523, 3.122], bunkering: true },
+      { id: 'capdagde', country: 'France', name: "Port du Cap d'Agde", short: "Cap d'Agde", lat: 43.2805, lng: 3.5140, gw: [43.271, 3.516], bunkering: true },
+      { id: 'sete', country: 'France', name: 'Port de Sète', short: 'Sète', lat: 43.4000, lng: 3.7000, gw: [43.389, 3.711], bunkering: true },
+      { id: 'grandemotte', country: 'France', name: 'Port de La Grande-Motte', short: 'La Grande-Motte', lat: 43.5560, lng: 4.0850, gw: [43.547, 4.085], bunkering: true },
+      { id: 'portcamargue', country: 'France', name: 'Port Camargue', short: 'Port Camargue', lat: 43.5210, lng: 4.1300, gw: [43.509, 4.130], bunkering: true },
+      { id: 'marseille', country: 'France', name: 'Vieux-Port, Marseille', short: 'Marseille', lat: 43.2951, lng: 5.3744, gw: [43.290, 5.345], bunkering: true },
+      { id: 'cassis', country: 'France', name: 'Port de Cassis', short: 'Cassis', lat: 43.2130, lng: 5.5370, gw: [43.204, 5.535], bunkering: true },
+      { id: 'laciotat', country: 'France', name: 'Port Vieux, La Ciotat', short: 'La Ciotat', lat: 43.1750, lng: 5.6080, gw: [43.169, 5.616], bunkering: true },
+      { id: 'bandol', country: 'France', name: 'Port de Bandol', short: 'Bandol', lat: 43.1350, lng: 5.7530, gw: [43.127, 5.756], bunkering: true },
+      { id: 'sanary', country: 'France', name: 'Port de Sanary-sur-Mer', short: 'Sanary-sur-Mer', lat: 43.1169, lng: 5.7994, gw: [43.105, 5.788], bunkering: true },
+      { id: 'toulon', country: 'France', name: 'Port de Toulon (Vieille Darse)', short: 'Toulon', lat: 43.1200, lng: 5.9330, gw: [43.095, 5.945], bunkering: true },
+      { id: 'hyeres', country: 'France', name: "Port d'Hyères (Saint-Pierre)", short: 'Hyères', lat: 43.0830, lng: 6.1580, gw: [43.077, 6.172], bunkering: true },
+      { id: 'porquerolles', country: 'France', name: 'Port de Porquerolles (Île de Porquerolles)', short: 'Porquerolles', lat: 43.0014, lng: 6.2031, gw: [43.012, 6.202], bunkering: true }, // 24h card-operated fuel pump (diesel & petrol); ~20 m berths by the fuel station
+      { id: 'portcros', country: 'France', name: 'Port de Port-Cros (National Park – no fuel)', short: 'Port-Cros', lat: 43.0069, lng: 6.3842, gw: [43.015, 6.378], bunkering: false },
+      { id: 'lavandou', country: 'France', name: 'Port du Lavandou', short: 'Le Lavandou', lat: 43.1370, lng: 6.3690, gw: [43.129, 6.376], bunkering: true },
+      { id: 'cavalaire', country: 'France', name: 'Port de Cavalaire-sur-Mer', short: 'Cavalaire', lat: 43.1720, lng: 6.5340, gw: [43.167, 6.546], bunkering: true },
+      { id: 'pampelonne', country: 'France', name: 'Pampelonne Beach, Saint-Tropez', short: 'Pampelonne Beach', lat: 43.2261, lng: 6.6664, gw: [43.226, 6.682], bunkering: false },
+      { id: 'sttropez', country: 'France', name: 'Port de Saint-Tropez', short: 'Saint-Tropez', lat: 43.2727, lng: 6.6386, gw: [43.285, 6.645], bunkering: true },
+      { id: 'saintemaxime', country: 'France', name: 'Port de Sainte-Maxime', short: 'Sainte-Maxime', lat: 43.3080, lng: 6.6370, gw: [43.299, 6.641], bunkering: true },
+      { id: 'straphael', country: 'France', name: 'Port Santa Lucia, Saint-Raphaël', short: 'Saint-Raphaël', lat: 43.4130, lng: 6.7920, gw: [43.404, 6.796], bunkering: true },
+      // ---------------- FRANCE – Côte d'Azur / Monaco ----------------
+      { id: 'mandelieu', country: 'France', name: 'Port de Mandelieu-La Napoule', short: 'Mandelieu', lat: 43.5250, lng: 6.9420, gw: [43.517, 6.946], bunkering: true },
+      { id: 'cannes', country: 'France', name: 'Vieux Port de Cannes', short: 'Cannes', lat: 43.5503, lng: 7.0132, gw: [43.535, 7.015], bunkering: true },
+      { id: 'pierrecanto', country: 'France', name: 'Port Pierre Canto, Cannes', short: 'Pierre Canto', lat: 43.5450, lng: 7.0350, gw: [43.537, 7.041], bunkering: true },
+      { id: 'golfejuan', country: 'France', name: 'Port Camille Rayon, Golfe-Juan', short: 'Golfe-Juan', lat: 43.5650, lng: 7.0750, gw: [43.557, 7.079], bunkering: true },
+      { id: 'antibes', country: 'France', name: 'Port Vauban, Antibes', short: 'Antibes', lat: 43.5847, lng: 7.1278, gw: [43.580, 7.145], bunkering: true },
+      { id: 'nice', country: 'France', name: 'Port Lympia, Nice', short: 'Nice', lat: 43.6950, lng: 7.2850, gw: [43.687, 7.291], bunkering: true },
+      { id: 'beaulieu', country: 'France', name: 'Port de Beaulieu-sur-Mer', short: 'Beaulieu', lat: 43.7060, lng: 7.3360, gw: [43.699, 7.344], bunkering: true },
+      { id: 'capferrat', country: 'France', name: 'Port de Saint-Jean-Cap-Ferrat', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6881, lng: 7.3339, gw: [43.682, 7.345], bunkering: true },
+      { id: 'monaco', country: 'Monaco', name: 'Port Hercule, Monaco', short: 'Monaco', lat: 43.7347, lng: 7.4239, gw: [43.728, 7.438], bunkering: true },
+      { id: 'fontvieille', country: 'Monaco', name: 'Port de Fontvieille, Monaco', short: 'Fontvieille', lat: 43.7310, lng: 7.4190, gw: [43.723, 7.424], bunkering: true },
+      { id: 'menton', country: 'France', name: 'Port de Menton Garavan', short: 'Menton', lat: 43.7820, lng: 7.5240, gw: [43.775, 7.531], bunkering: true },
+      // ---------------- FRANCE – Corsica ----------------
+      { id: 'calvi', country: 'France', name: 'Port de Plaisance, Calvi (Corsica)', short: 'Calvi', lat: 42.5661, lng: 8.7592, gw: [42.580, 8.765], bunkering: true },
+      { id: 'ilerousse', country: 'France', name: "Port de L'Île-Rousse (Corsica)", short: "L'Île-Rousse", lat: 42.6380, lng: 8.9370, gw: [42.646, 8.934], bunkering: true },
+      { id: 'stflorent', country: 'France', name: 'Port de Saint-Florent (Corsica)', short: 'Saint-Florent', lat: 42.6800, lng: 9.3000, gw: [42.692, 9.294], bunkering: true },
+      { id: 'macinaggio', country: 'France', name: 'Port de Macinaggio (Corsica)', short: 'Macinaggio', lat: 42.9620, lng: 9.4530, gw: [42.960, 9.467], bunkering: true },
+      { id: 'bastia', country: 'France', name: 'Port Toga, Bastia (Corsica)', short: 'Bastia', lat: 42.7120, lng: 9.4550, gw: [42.712, 9.467], bunkering: true },
+      { id: 'solenzara', country: 'France', name: 'Port de Solenzara (Corsica)', short: 'Solenzara', lat: 41.8580, lng: 9.4030, gw: [41.855, 9.412], bunkering: true },
+      { id: 'portovecchio', country: 'France', name: 'Port de Porto-Vecchio (Corsica)', short: 'Porto-Vecchio', lat: 41.5920, lng: 9.2850, gw: [41.595, 9.330], bunkering: true },
+      { id: 'bonifacio', country: 'France', name: 'Port de Bonifacio (Corsica)', short: 'Bonifacio', lat: 41.3872, lng: 9.1569, gw: [41.375, 9.145], bunkering: true },
+      { id: 'propriano', country: 'France', name: 'Port de Propriano (Corsica)', short: 'Propriano', lat: 41.6770, lng: 8.9040, gw: [41.681, 8.889], bunkering: true },
+      { id: 'ajaccio', country: 'France', name: 'Port Tino Rossi, Ajaccio (Corsica)', short: 'Ajaccio', lat: 41.9200, lng: 8.7410, gw: [41.911, 8.751], bunkering: true },
+
+      // ---------------- ITALY – Liguria ----------------
+      { id: 'sanremo', country: 'Italy', name: 'Portosole, Sanremo', short: 'Sanremo', lat: 43.8169, lng: 7.7891, gw: [43.805, 7.795], bunkering: true },
+      { id: 'imperia', country: 'Italy', name: 'Porto di Imperia (Porto Maurizio)', short: 'Imperia', lat: 43.8790, lng: 8.0220, gw: [43.871, 8.026], bunkering: true },
+      { id: 'alassio', country: 'Italy', name: 'Porto Luca Ferrari, Alassio', short: 'Alassio', lat: 43.9965, lng: 8.1740, gw: [43.989, 8.181], bunkering: true },
+      { id: 'loano', country: 'Italy', name: 'Marina di Loano', short: 'Loano', lat: 44.1300, lng: 8.2650, gw: [44.123, 8.271], bunkering: true },
+      { id: 'varazze', country: 'Italy', name: 'Marina di Varazze', short: 'Varazze', lat: 44.3560, lng: 8.5720, gw: [44.349, 8.576], bunkering: true },
+      { id: 'genoa', country: 'Italy', name: 'Marina Porto Antico, Genoa', short: 'Genoa', lat: 44.4072, lng: 8.9261, gw: [44.385, 8.920], bunkering: true },
+      { id: 'santamargherita', country: 'Italy', name: 'Porto di Santa Margherita Ligure', short: 'S. Margherita', lat: 44.3330, lng: 9.2140, gw: [44.329, 9.223], bunkering: true },
+      { id: 'rapallo', country: 'Italy', name: 'Porto Carlo Riva, Rapallo', short: 'Rapallo', lat: 44.3480, lng: 9.2300, gw: [44.340, 9.233], bunkering: true },
+      { id: 'portofino', country: 'Italy', name: 'Marina di Portofino', short: 'Portofino', lat: 44.3033, lng: 9.2106, gw: [44.295, 9.222], bunkering: false },
+      { id: 'lavagna', country: 'Italy', name: 'Porto di Lavagna', short: 'Lavagna', lat: 44.3070, lng: 9.3380, gw: [44.299, 9.338], bunkering: true },
+      { id: 'laspezia', country: 'Italy', name: 'Porto Mirabello, La Spezia', short: 'La Spezia', lat: 44.1014, lng: 9.8286, gw: [44.045, 9.855], bunkering: true },
+      // ---------------- ITALY – Tuscany & Archipelago ----------------
+      { id: 'viareggio', country: 'Italy', name: 'Porto di Viareggio', short: 'Viareggio', lat: 43.8647, lng: 10.2367, gw: [43.860, 10.215], bunkering: true },
+      { id: 'marinapisa', country: 'Italy', name: 'Porto di Pisa, Marina di Pisa', short: 'Marina di Pisa', lat: 43.6730, lng: 10.2750, gw: [43.673, 10.261], bunkering: true },
+      { id: 'livorno', country: 'Italy', name: 'Porto Mediceo, Livorno', short: 'Livorno', lat: 43.5494, lng: 10.3031, gw: [43.545, 10.280], bunkering: true },
+      { id: 'rosignano', country: 'Italy', name: "Marina Cala de' Medici, Rosignano", short: "Cala de' Medici", lat: 43.3890, lng: 10.4300, gw: [43.385, 10.419], bunkering: true },
+      { id: 'sanvincenzo', country: 'Italy', name: 'Porto di San Vincenzo', short: 'San Vincenzo', lat: 43.0940, lng: 10.5330, gw: [43.092, 10.524], bunkering: true },
+      { id: 'salivoli', country: 'Italy', name: 'Marina di Salivoli, Piombino', short: 'Salivoli', lat: 42.9300, lng: 10.5000, gw: [42.931, 10.489], bunkering: true },
+      { id: 'elba', country: 'Italy', name: 'Portoferraio, Elba', short: 'Portoferraio (Elba)', lat: 42.8122, lng: 10.3311, gw: [42.825, 10.340], bunkering: true },
+      { id: 'portoazzurro', country: 'Italy', name: 'Porto Azzurro, Elba', short: 'Porto Azzurro', lat: 42.7620, lng: 10.4000, gw: [42.757, 10.411], bunkering: true },
+      { id: 'marinadicampo', country: 'Italy', name: 'Marina di Campo, Elba', short: 'Marina di Campo', lat: 42.7450, lng: 10.2400, gw: [42.737, 10.240], bunkering: true },
+      { id: 'scarlino', country: 'Italy', name: 'Marina di Scarlino', short: 'Scarlino', lat: 42.8865, lng: 10.7820, gw: [42.879, 10.774], bunkering: true },
+      { id: 'puntaala', country: 'Italy', name: 'Marina di Punta Ala', short: 'Punta Ala', lat: 42.8058, lng: 10.7364, gw: [42.802, 10.715], bunkering: true },
+      { id: 'giglio', country: 'Italy', name: 'Giglio Porto, Isola del Giglio', short: 'Giglio', lat: 42.3610, lng: 10.9210, gw: [42.360, 10.931], bunkering: true },
+      { id: 'santostefano', country: 'Italy', name: 'Porto Santo Stefano (Argentario)', short: 'Porto S. Stefano', lat: 42.4380, lng: 11.1170, gw: [42.446, 11.114], bunkering: true },
+      { id: 'argentario', country: 'Italy', name: 'Marina di Cala Galera (Argentario)', short: 'Cala Galera', lat: 42.4086, lng: 11.2094, gw: [42.395, 11.225], bunkering: true },
+      // ---------------- ITALY – Lazio ----------------
+      { id: 'civitavecchia', country: 'Italy', name: 'Riva di Traiano (Civitavecchia)', short: 'Riva di Traiano', lat: 42.0672, lng: 11.8161, gw: [42.055, 11.795], bunkering: true },
+      { id: 'ostia', country: 'Italy', name: 'Porto Turistico di Roma (Ostia)', short: 'Ostia (Rome)', lat: 41.7375, lng: 12.2489, gw: [41.725, 12.225], bunkering: true },
+      { id: 'nettuno', country: 'Italy', name: 'Marina di Nettuno', short: 'Nettuno', lat: 41.4555, lng: 12.6600, gw: [41.449, 12.661], bunkering: true },
+      { id: 'circeo', country: 'Italy', name: 'Porto di San Felice Circeo', short: 'San Felice Circeo', lat: 41.2330, lng: 13.0850, gw: [41.225, 13.086], bunkering: true },
+      { id: 'ponza', country: 'Italy', name: 'Porto di Ponza', short: 'Ponza', lat: 40.8960, lng: 12.9650, gw: [40.891, 12.974], bunkering: true },
+      { id: 'gaeta', country: 'Italy', name: 'Base Nautica Flavio Gioia, Gaeta', short: 'Gaeta', lat: 41.2131, lng: 13.5758, gw: [41.195, 13.595], bunkering: true },
+      { id: 'formia', country: 'Italy', name: 'Marina di Formia (Porto Caposele)', short: 'Formia', lat: 41.2530, lng: 13.6100, gw: [41.244, 13.611], bunkering: true },
+      // ---------------- ITALY – Campania ----------------
+      { id: 'ischia', country: 'Italy', name: 'Porto d’Ischia', short: 'Ischia', lat: 40.7458, lng: 13.9436, gw: [40.760, 13.950], bunkering: true },
+      { id: 'procida', country: 'Italy', name: 'Marina Grande, Procida', short: 'Procida', lat: 40.7640, lng: 14.0270, gw: [40.771, 14.036], bunkering: true },
+      { id: 'naples', country: 'Italy', name: 'Porto di Mergellina, Naples', short: 'Naples', lat: 40.8247, lng: 14.2225, gw: [40.810, 14.230], bunkering: true },
+      { id: 'capri', country: 'Italy', name: 'Marina Grande, Capri', short: 'Capri', lat: 40.5553, lng: 14.2422, gw: [40.568, 14.245], bunkering: true },
+      { id: 'sorrento', country: 'Italy', name: 'Marina Piccola, Sorrento', short: 'Sorrento', lat: 40.6290, lng: 14.3770, gw: [40.637, 14.375], bunkering: true },
+      { id: 'amalfi', country: 'Italy', name: 'Porto Turistico di Amalfi', short: 'Amalfi', lat: 40.6319, lng: 14.6022, gw: [40.618, 14.605], bunkering: true },
+      { id: 'salerno', country: 'Italy', name: "Marina d'Arechi, Salerno", short: 'Salerno', lat: 40.6480, lng: 14.8060, gw: [40.639, 14.805], bunkering: true },
+      { id: 'agropoli', country: 'Italy', name: 'Porto di Agropoli', short: 'Agropoli', lat: 40.3530, lng: 14.9880, gw: [40.355, 14.978], bunkering: true },
+      { id: 'camerota', country: 'Italy', name: 'Porto di Marina di Camerota', short: 'Camerota', lat: 40.0000, lng: 15.3780, gw: [39.994, 15.378], bunkering: true },
+      // ---------------- ITALY – Calabria & Sicily ----------------
+      { id: 'tropea', country: 'Italy', name: 'Porto di Tropea', short: 'Tropea', lat: 38.6790, lng: 15.9020, gw: [38.686, 15.894], bunkering: true },
+      { id: 'lipari', country: 'Italy', name: 'Marina Pignataro, Lipari', short: 'Lipari', lat: 38.4760, lng: 14.9620, gw: [38.476, 14.976], bunkering: true },
+      { id: 'milazzo', country: 'Italy', name: 'Porto di Milazzo', short: 'Milazzo', lat: 38.2180, lng: 15.2430, gw: [38.221, 15.256], bunkering: true },
+      { id: 'capodorlando', country: 'Italy', name: "Marina di Capo d'Orlando", short: "Capo d'Orlando", lat: 38.1580, lng: 14.7640, gw: [38.166, 14.760], bunkering: true },
+      { id: 'palermo', country: 'Italy', name: 'Marina Villa Igiea, Palermo', short: 'Palermo', lat: 38.1444, lng: 13.3711, gw: [38.150, 13.390], bunkering: true },
+      { id: 'trapani', country: 'Italy', name: 'Porto di Trapani', short: 'Trapani', lat: 38.0140, lng: 12.5100, gw: [38.008, 12.494], bunkering: true },
+      { id: 'licata', country: 'Italy', name: 'Marina di Cala del Sole, Licata', short: 'Licata', lat: 37.0980, lng: 13.9390, gw: [37.089, 13.940], bunkering: true },
+      { id: 'ragusa', country: 'Italy', name: 'Marina di Ragusa', short: 'Marina di Ragusa', lat: 36.7790, lng: 14.5490, gw: [36.771, 14.548], bunkering: true },
+      { id: 'siracusa', country: 'Italy', name: 'Marina Yachting, Siracusa', short: 'Siracusa', lat: 37.0660, lng: 15.2880, gw: [37.049, 15.301], bunkering: true },
+      { id: 'riposto', country: 'Italy', name: "Marina di Riposto (Porto dell'Etna)", short: 'Riposto', lat: 37.7310, lng: 15.2080, gw: [37.728, 15.216], bunkering: true },
+      // ---------------- ITALY – Sardinia ----------------
+      { id: 'santateresa', country: 'Italy', name: 'Porto di Santa Teresa Gallura', short: 'Santa Teresa', lat: 41.2380, lng: 9.1950, gw: [41.256, 9.195], bunkering: true },
+      { id: 'palau', country: 'Italy', name: 'Porto di Palau', short: 'Palau', lat: 41.1810, lng: 9.3840, gw: [41.189, 9.391], bunkering: true },
+      { id: 'lamaddalena', country: 'Italy', name: 'Cala Mangiavolpe, La Maddalena', short: 'La Maddalena', lat: 41.2130, lng: 9.4120, gw: [41.204, 9.416], bunkering: true },
+      { id: 'portocervo', country: 'Italy', name: 'Marina di Porto Cervo (Sardinia)', short: 'Porto Cervo', lat: 41.1353, lng: 9.5356, gw: [41.142, 9.555], bunkering: true },
+      { id: 'portorotondo', country: 'Italy', name: 'Marina di Porto Rotondo', short: 'Porto Rotondo', lat: 41.0300, lng: 9.5450, gw: [41.036, 9.556], bunkering: true },
+      { id: 'olbia', country: 'Italy', name: 'Marina di Olbia', short: 'Olbia', lat: 40.9230, lng: 9.5180, gw: [40.920, 9.585], bunkering: true },
+      { id: 'arbatax', country: 'Italy', name: 'Marina di Arbatax', short: 'Arbatax', lat: 39.9390, lng: 9.7020, gw: [39.938, 9.713], bunkering: true },
+      { id: 'villasimius', country: 'Italy', name: 'Marina di Villasimius', short: 'Villasimius', lat: 39.1240, lng: 9.5140, gw: [39.117, 9.519], bunkering: true },
+      { id: 'cagliari', country: 'Italy', name: 'Marina di Sant’Elmo, Cagliari', short: 'Cagliari', lat: 39.2080, lng: 9.1150, gw: [39.193, 9.117], bunkering: true },
+      { id: 'carloforte', country: 'Italy', name: 'Marina di Carloforte (San Pietro)', short: 'Carloforte', lat: 39.1440, lng: 8.3100, gw: [39.146, 8.321], bunkering: true },
+      { id: 'alghero', country: 'Italy', name: 'Porto di Alghero', short: 'Alghero', lat: 40.5620, lng: 8.3130, gw: [40.565, 8.301], bunkering: true },
+      { id: 'castelsardo', country: 'Italy', name: 'Porto di Castelsardo', short: 'Castelsardo', lat: 40.9180, lng: 8.7120, gw: [40.926, 8.712], bunkering: true }
     ];
 
-    // 1C. Mediterranean Coastline & Island Landmass Polygons (100-yard / 0.05 NM Minimum Shoreline Buffer)
-    const MIN_SHORE_CLEARANCE_NM = 0.05; // 100 yards = 300 ft ≈ 0.0494 NM (rounded to 0.05 NM safe buffer)
+    // Offshore approach gateways derived from the database
+    const PORT_APPROACH_GATEWAYS = Object.fromEntries(MED_PORTS.map((p) => [p.id, p.gw]));
+
+    // 1C. Built-in fallback coastline (coarse; used only if the Natural Earth 1:10m coastline cannot be downloaded)
+    // Minimum offshore clearance is user-selectable (default 100 m); see state.minClearanceM
+    const getClearanceNM = () => (state.minClearanceM || 100) * NM_PER_M;
 
     const LAND_POLYGONS = [
       // Mainland Spain / France / Liguria / Tuscany / Lazio / Campania / Calabria
@@ -878,224 +1040,490 @@
       ]
     ];
 
-    // Safe Offshore Approach Waypoints (at least 100 yards / 0.3–1.2 NM outside harbor breakwaters)
-    const PORT_APPROACH_GATEWAYS = {
-      barcelona: [41.365, 2.205],
-      palma: [39.535, 2.630],
-      ibiza: [38.898, 1.455],
-      marseille: [43.285, 5.340],
-      sanary: [43.105, 5.788],
-      porquerolles: [43.012, 6.202],
-      portcros: [43.015, 6.378],
-      pampelonne: [43.226, 6.682],
-      sttropez: [43.285, 6.645],
-      cannes: [43.535, 7.015],
-      antibes: [43.580, 7.145],
-      capferrat: [43.675, 7.345],
-      monaco: [43.728, 7.438],
-      sanremo: [43.805, 7.795],
-      genoa: [44.385, 8.920],
-      portofino: [44.295, 9.222],
-      laspezia: [44.045, 9.855],
-      viareggio: [43.860, 10.215],
-      livorno: [43.545, 10.280],
-      calvi: [42.580, 8.765],
-      elba: [42.825, 10.340],
-      puntaala: [42.802, 10.715],
-      bonifacio: [41.375, 9.145],
-      portocervo: [41.142, 9.555],
-      argentario: [42.395, 11.225],
-      civitavecchia: [42.055, 11.795],
-      ostia: [41.725, 12.225],
-      gaeta: [41.195, 13.595],
-      ischia: [40.760, 13.950],
-      naples: [40.810, 14.230],
-      capri: [40.568, 14.245],
-      amalfi: [40.618, 14.605],
-      palermo: [38.150, 13.390]
-    };
+    // ===================================================================================
+    // COASTLINE MODEL & SHORE-CLEARANCE ROUTER
+    // Coastline: Natural Earth 1:10m land (world-atlas@2/land-10m.json) loaded at runtime,
+    // clipped to the Western/Central Med. Falls back to the built-in LAND_POLYGONS if offline.
+    // Routing: A* over a 0.01° sea grid (cells must be fully clear of land + required
+    // clearance), then line-of-sight smoothing where every offshore segment is checked
+    // exactly against every coastline edge for >= the chosen minimum clearance (default 100 m).
+    // ===================================================================================
+    const COAST_BBOX = { latMin: 34.8, latMax: 46.5, lngMin: -7.0, lngMax: 20.5 };
+    const GRID_RES = 0.01;          // degrees (~0.6 NM N–S, ~0.45 NM E–W)
+    const BUCKET = 0.1;             // spatial-hash bucket size (deg)
+    const BAND = 0.02;              // latitude band for land parity test (deg)
+    const NM_PER_M = 1 / 1852;
 
-    // Ray-casting point-in-polygon test
-    function isPointInPolygon(lat, lng, poly) {
+    const Coast = {
+      source: 'builtin',            // 'naturalearth' | 'builtin'
+      segs: null,                   // Float64Array [lat1,lng1,lat2,lng2,...]
+      nSegs: 0,
+      buckets: null,                // Map bucketKey -> int[] seg ids
+      bands: null,                  // Array of int[] seg ids per lat band
+      cellCache: new Map()          // clearanceKey -> Int8Array (0 unknown, 1 free, 2 blocked)
+    };
+    const GRID_ROWS = Math.round((COAST_BBOX.latMax - COAST_BBOX.latMin) / GRID_RES);
+    const GRID_COLS = Math.round((COAST_BBOX.lngMax - COAST_BBOX.lngMin) / GRID_RES);
+    const legTrackCache = new Map();
+
+    // --- Polygon clipping (Sutherland–Hodgman against the bbox) ---
+    function clipRingToBBox(ring, b) {
+      const edges = [
+        (p) => p[1] >= b.lngMin, (p) => p[1] <= b.lngMax,
+        (p) => p[0] >= b.latMin, (p) => p[0] <= b.latMax
+      ];
+      const inter = [
+        (a, c) => { const t = (b.lngMin - a[1]) / (c[1] - a[1]); return [a[0] + t * (c[0] - a[0]), b.lngMin]; },
+        (a, c) => { const t = (b.lngMax - a[1]) / (c[1] - a[1]); return [a[0] + t * (c[0] - a[0]), b.lngMax]; },
+        (a, c) => { const t = (b.latMin - a[0]) / (c[0] - a[0]); return [b.latMin, a[1] + t * (c[1] - a[1])]; },
+        (a, c) => { const t = (b.latMax - a[0]) / (c[0] - a[0]); return [b.latMax, a[1] + t * (c[1] - a[1])]; }
+      ];
+      let out = ring;
+      for (let e = 0; e < 4 && out.length; e++) {
+        const input = out; out = [];
+        for (let i = 0; i < input.length; i++) {
+          const cur = input[i], prev = input[(i + input.length - 1) % input.length];
+          const ci = edges[e](cur), pi = edges[e](prev);
+          if (ci) { if (!pi) out.push(inter[e](prev, cur)); out.push(cur); }
+          else if (pi) out.push(inter[e](prev, cur));
+        }
+      }
+      return out;
+    }
+
+    // --- Minimal TopoJSON decoder (no external dependency) ---
+    function topoRings(topo, objName) {
+      const tf = topo.transform;
+      const arcs = topo.arcs.map((arc) => {
+        let x = 0, y = 0;
+        return arc.map((p) => {
+          if (tf) { x += p[0]; y += p[1]; return [y * tf.scale[1] + tf.translate[1], x * tf.scale[0] + tf.translate[0]]; }
+          return [p[1], p[0]];
+        });
+      });
+      const ringFromArcs = (idxs) => {
+        const ring = [];
+        idxs.forEach((i, k) => {
+          const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i];
+          a.forEach((pt, j) => { if (k === 0 || j > 0) ring.push(pt); });
+        });
+        if (ring.length > 1) {
+          const f = ring[0], l = ring[ring.length - 1];
+          if (f[0] === l[0] && f[1] === l[1]) ring.pop();
+        }
+        return ring;
+      };
+      const rings = [];
+      const walk = (g) => {
+        if (!g) return;
+        if (g.type === 'GeometryCollection') g.geometries.forEach(walk);
+        else if (g.type === 'Polygon') g.arcs.forEach((r) => rings.push(ringFromArcs(r)));
+        else if (g.type === 'MultiPolygon') g.arcs.forEach((poly) => poly.forEach((r) => rings.push(ringFromArcs(r))));
+      };
+      walk(topo.objects[objName] || Object.values(topo.objects)[0]);
+      return rings;
+    }
+
+    // --- Build spatial indices from rings ([lat,lng] arrays) ---
+    function buildCoastIndex(rings, source) {
+      const segList = [];
+      rings.forEach((raw) => {
+        const r = clipRingToBBox(raw, COAST_BBOX);
+        if (r.length < 3) return;
+        for (let i = 0; i < r.length; i++) {
+          const a = r[i], c = r[(i + 1) % r.length];
+          if (a[0] === c[0] && a[1] === c[1]) continue;
+          segList.push(a[0], a[1], c[0], c[1]);
+        }
+      });
+      Coast.segs = Float64Array.from(segList);
+      Coast.nSegs = segList.length / 4;
+      Coast.buckets = new Map();
+      const nBands = Math.ceil((COAST_BBOX.latMax - COAST_BBOX.latMin) / BAND) + 1;
+      Coast.bands = Array.from({ length: nBands }, () => []);
+      const S = Coast.segs;
+      for (let s = 0; s < Coast.nSegs; s++) {
+        const la1 = S[4 * s], ln1 = S[4 * s + 1], la2 = S[4 * s + 2], ln2 = S[4 * s + 3];
+        const r0 = Math.floor(Math.min(la1, la2) / BUCKET), r1 = Math.floor(Math.max(la1, la2) / BUCKET);
+        const c0 = Math.floor(Math.min(ln1, ln2) / BUCKET), c1 = Math.floor(Math.max(ln1, ln2) / BUCKET);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+          const k = r * 100000 + c;
+          let arr = Coast.buckets.get(k);
+          if (!arr) { arr = []; Coast.buckets.set(k, arr); }
+          arr.push(s);
+        }
+        const b0 = Math.max(0, Math.floor((Math.min(la1, la2) - COAST_BBOX.latMin) / BAND));
+        const b1 = Math.min(nBands - 1, Math.floor((Math.max(la1, la2) - COAST_BBOX.latMin) / BAND));
+        for (let b = b0; b <= b1; b++) Coast.bands[b].push(s);
+      }
+      Coast.source = source;
+      Coast.cellCache.clear();
+      legTrackCache.clear();
+    }
+
+    function initBuiltinCoast() {
+      buildCoastIndex(LAND_POLYGONS, 'builtin');
+    }
+
+    // Self-hosted copy first (deploy land-10m.json next to this page), public CDN as fallback.
+    const COAST_URLS = [
+      'land-10m.json',
+      'https://cdn.jsdelivr.net/npm/world-atlas@2/land-10m.json'
+    ];
+
+    // Timeout via Promise.race rather than an AbortSignal: some hosts proxy fetch() through
+    // postMessage, and an AbortSignal in the init object throws DataCloneError there.
+    function fetchJsonWithTimeout(url, ms) {
+      return Promise.race([
+        fetch(url).then((resp) => {
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return resp.json();
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error(`timeout after ${ms} ms`)), ms))
+      ]);
+    }
+
+    async function loadNaturalEarthCoast() {
+      for (const url of COAST_URLS) {
+        try {
+          const topo = await fetchJsonWithTimeout(url, 15000);
+          const rings = topoRings(topo, 'land');
+          if (!rings.length) throw new Error('no land rings in topology');
+          buildCoastIndex(rings, 'naturalearth');
+          return true;
+        } catch (err) {
+          console.info(`Coastline source ${url} unavailable (${err && err.message ? err.message : err})`);
+        }
+      }
+      console.warn('Natural Earth coastline unavailable from all sources – using built-in outline (clearance not reliable).');
+      return false;
+    }
+
+    // --- Geometry primitives (local equirectangular projection in NM) ---
+    function segPointDistNM(pLat, pLng, aLat, aLng, bLat, bLng, cosLat) {
+      const ax = aLng * cosLat * 60, ay = aLat * 60;
+      const bx = bLng * cosLat * 60, by = bLat * 60;
+      const px = pLng * cosLat * 60, py = pLat * 60;
+      const dx = bx - ax, dy = by - ay;
+      const L2 = dx * dx + dy * dy;
+      let t = L2 === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / L2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = ax + t * dx - px, qy = ay + t * dy - py;
+      return Math.sqrt(qx * qx + qy * qy);
+    }
+
+    function segsIntersect(a, b, c, d) {
+      // a,b,c,d as [x,y]; proper or touching intersection
+      const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+      const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+      return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0)) && d1 !== 0 && d2 !== 0 && d3 !== 0 && d4 !== 0
+        ? true
+        : false;
+    }
+
+    // Min distance (NM) from point to coastline, searching radius radNM (returns radNM if nothing closer)
+    function coastDistNM(lat, lng, radNM) {
+      const cosLat = Math.cos((lat * Math.PI) / 180);
+      const dLat = radNM / 60, dLng = radNM / (60 * cosLat);
+      const r0 = Math.floor((lat - dLat) / BUCKET), r1 = Math.floor((lat + dLat) / BUCKET);
+      const c0 = Math.floor((lng - dLng) / BUCKET), c1 = Math.floor((lng + dLng) / BUCKET);
+      let best = radNM;
+      const S = Coast.segs;
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        const arr = Coast.buckets.get(r * 100000 + c);
+        if (!arr) continue;
+        for (const s of arr) {
+          const d = segPointDistNM(lat, lng, S[4 * s], S[4 * s + 1], S[4 * s + 2], S[4 * s + 3], cosLat);
+          if (d < best) best = d;
+        }
+      }
+      return best;
+    }
+
+    // Point-in-land via even-odd ray cast eastward over the latitude band index
+    function isOnLand(lat, lng) {
+      if (lat <= COAST_BBOX.latMin || lat >= COAST_BBOX.latMax || lng <= COAST_BBOX.lngMin || lng >= COAST_BBOX.lngMax) return true;
+      const b = Math.floor((lat - COAST_BBOX.latMin) / BAND);
+      const arr = Coast.bands[b];
+      if (!arr) return false;
+      const S = Coast.segs;
       let inside = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const yi = poly[i][0], xi = poly[i][1];
-        const yj = poly[j][0], xj = poly[j][1];
-        const intersect = ((yi > lat) !== (yj > lat)) &&
-          (lng < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi);
-        if (intersect) inside = !inside;
+      for (const s of arr) {
+        const y1 = S[4 * s], x1 = S[4 * s + 1], y2 = S[4 * s + 2], x2 = S[4 * s + 3];
+        if ((y1 > lat) !== (y2 > lat)) {
+          const xc = x1 + ((lat - y1) * (x2 - x1)) / (y2 - y1);
+          if (xc > lng) inside = !inside;
+        }
       }
       return inside;
     }
 
-    // Minimum distance in Nautical Miles from (lat, lng) to a polygon edge segment
-    function pointToSegmentDistNM(lat, lng, p1, p2) {
+    // Exact segment test: segment A->B must not cross land and must stay >= clearNM from every coast edge
+    function segmentClearance(aLat, aLng, bLat, bLng, capNM) {
+      if (isOnLand(aLat, aLng) || isOnLand(bLat, bLng)) return 0;
+      const cosLat = Math.cos((((aLat + bLat) / 2) * Math.PI) / 180);
+      const toXY = (la, ln) => [ln * cosLat * 60, la * 60];
+      const A = toXY(aLat, aLng), B = toXY(bLat, bLng);
+      const lenDeg = Math.hypot(bLat - aLat, bLng - aLng);
+      const steps = Math.max(1, Math.ceil(lenDeg / (BUCKET / 2)));
+      const seen = new Set();
+      const S = Coast.segs;
+      let minD = capNM;
+      for (let k = 0; k <= steps; k++) {
+        const f = k / steps;
+        const r = Math.floor((aLat + f * (bLat - aLat)) / BUCKET);
+        const c = Math.floor((aLng + f * (bLng - aLng)) / BUCKET);
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          const arr = Coast.buckets.get((r + dr) * 100000 + (c + dc));
+          if (!arr) continue;
+          for (const s of arr) {
+            if (seen.has(s)) continue;
+            seen.add(s);
+            const C = toXY(S[4 * s], S[4 * s + 1]), D = toXY(S[4 * s + 2], S[4 * s + 3]);
+            if (segsIntersect(A, B, C, D)) return 0;
+            const d = Math.min(
+              segPointDistXY(A, C, D), segPointDistXY(B, C, D),
+              segPointDistXY(C, A, B), segPointDistXY(D, A, B)
+            );
+            if (d < minD) minD = d;
+          }
+        }
+      }
+      return minD;
+    }
+    function segPointDistXY(P, A, B) {
+      const dx = B[0] - A[0], dy = B[1] - A[1];
+      const L2 = dx * dx + dy * dy;
+      let t = L2 === 0 ? 0 : ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / L2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      return Math.hypot(A[0] + t * dx - P[0], A[1] + t * dy - P[1]);
+    }
+    function isSegmentClear(a, b, clearNM) {
+      return segmentClearance(a[0], a[1], b[0], b[1], clearNM + 1e-9) >= clearNM;
+    }
+
+    // --- Sea grid ---
+    function cellCenter(row, col) {
+      return [COAST_BBOX.latMin + (row + 0.5) * GRID_RES, COAST_BBOX.lngMin + (col + 0.5) * GRID_RES];
+    }
+    function cellOf(lat, lng) {
+      return [Math.floor((lat - COAST_BBOX.latMin) / GRID_RES), Math.floor((lng - COAST_BBOX.lngMin) / GRID_RES)];
+    }
+    function isCellFree(row, col, clearNM) {
+      if (row < 1 || col < 1 || row >= GRID_ROWS - 1 || col >= GRID_COLS - 1) return false;
+      const key = clearNM.toFixed(4);
+      let cache = Coast.cellCache.get(key);
+      if (!cache) { cache = new Int8Array(GRID_ROWS * GRID_COLS); Coast.cellCache.set(key, cache); }
+      const idx = row * GRID_COLS + col;
+      if (cache[idx]) return cache[idx] === 1;
+      const [lat, lng] = cellCenter(row, col);
       const cosLat = Math.cos((lat * Math.PI) / 180);
-      const ax = p1[1] * cosLat, ay = p1[0];
-      const bx = p2[1] * cosLat, by = p2[0];
-      const px = lng * cosLat, py = lat;
-
-      const abx = bx - ax, aby = by - ay;
-      const abLenSq = abx * abx + aby * aby;
-      let t = abLenSq === 0 ? 0 : ((px - ax) * abx + (py - ay) * aby) / abLenSq;
-      t = Math.max(0, Math.min(1, t));
-
-      const projLng = (ax + t * abx) / (cosLat || 1e-6);
-      const projLat = ay + t * aby;
-      return calcGeodesicNM(lat, lng, projLat, projLng);
+      const halfDiagNM = 0.5 * Math.hypot(GRID_RES * 60, GRID_RES * 60 * cosLat);
+      const need = clearNM + halfDiagNM;   // whole cell (and any move to a neighbour) stays clear
+      const free = coastDistNM(lat, lng, need) >= need && !isOnLand(lat, lng);
+      cache[idx] = free ? 1 : 2;
+      return free;
     }
 
-    // Returns true if coordinate is on land OR within 100 yards (0.05 NM) of any coastline
-    function isGroundedOrTooCloseToShore(lat, lng, minClearanceNM = MIN_SHORE_CLEARANCE_NM) {
-      for (const poly of LAND_POLYGONS) {
-        if (isPointInPolygon(lat, lng, poly)) return true;
-        for (let i = 0; i < poly.length; i++) {
-          const p1 = poly[i];
-          const p2 = poly[(i + 1) % poly.length];
-          if (pointToSegmentDistNM(lat, lng, p1, p2) < minClearanceNM) {
-            return true;
+    // Nearest free cell reachable from point without crossing the coastline
+    function snapToFreeCell(lat, lng, clearNM, maxRadiusCells = 400) {
+      const [r0, c0] = cellOf(lat, lng);
+      const pointOnLand = isOnLand(lat, lng);
+      const S = Coast.segs;
+      for (let rad = 0; rad <= maxRadiusCells; rad++) {
+        let best = null, bestD = Infinity;
+        for (let dr = -rad; dr <= rad; dr++) for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+          const r = r0 + dr, c = c0 + dc;
+          if (!isCellFree(r, c, clearNM)) continue;
+          const cc = cellCenter(r, c);
+          if (!pointOnLand && segmentClearance(lat, lng, cc[0], cc[1], 1e-6) <= 0) continue;
+          const d = calcGeodesicNM(lat, lng, cc[0], cc[1]);
+          if (d < bestD) { bestD = d; best = [r, c]; }
+        }
+        if (best) return best;
+      }
+      return null;
+    }
+
+    // Binary heap for A*
+    class MinHeap {
+      constructor() { this.k = []; this.v = []; }
+      get size() { return this.k.length; }
+      push(key, val) {
+        const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val);
+        while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; }
+        k[i] = key; v[i] = val;
+      }
+      pop() {
+        const k = this.k, v = this.v; const top = v[0];
+        const lk = k.pop(), lv = v.pop();
+        if (k.length) {
+          let i = 0; const n = k.length;
+          while (true) {
+            let l = 2 * i + 1, r = l + 1, m = i, mk = lk;
+            if (l < n && k[l] < mk) { m = l; mk = k[l]; }
+            if (r < n && k[r] < mk) { m = r; mk = k[r]; }
+            if (m === i) break;
+            k[i] = k[m]; v[i] = v[m]; i = m;
+          }
+          k[i] = lk; v[i] = lv;
+        }
+        return top;
+      }
+    }
+
+    function aStarGrid(startRC, endRC, clearNM, bounds) {
+      const { rMin, rMax, cMin, cMax } = bounds;
+      const W = cMax - cMin + 1, H = rMax - rMin + 1;
+      const g = new Float32Array(W * H).fill(Infinity);
+      const parent = new Int32Array(W * H).fill(-1);
+      const closed = new Uint8Array(W * H);
+      const loc = (r, c) => (r - rMin) * W + (c - cMin);
+      const latOf = (r) => COAST_BBOX.latMin + (r + 0.5) * GRID_RES;
+      const [er, ec] = endRC;
+      const endLat = latOf(er);
+      const h = (r, c) => {
+        const cosL = Math.cos((((latOf(r) + endLat) / 2) * Math.PI) / 180);
+        return Math.hypot((r - er) * GRID_RES * 60, (c - ec) * GRID_RES * 60 * cosL);
+      };
+      const heap = new MinHeap();
+      const s = loc(startRC[0], startRC[1]);
+      g[s] = 0;
+      heap.push(h(startRC[0], startRC[1]) * 1.1, s);
+      const goal = loc(er, ec);
+      const nbrs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+      let expanded = 0;
+      while (heap.size) {
+        const cur = heap.pop();
+        if (closed[cur]) continue;
+        closed[cur] = 1;
+        if (cur === goal) break;
+        if (++expanded > 2500000) return null;
+        const r = rMin + Math.floor(cur / W), c = cMin + (cur % W);
+        const cosL = Math.cos((latOf(r) * Math.PI) / 180);
+        for (const [dr, dc] of nbrs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr < rMin || nr > rMax || nc < cMin || nc > cMax) continue;
+          const n = loc(nr, nc);
+          if (closed[n]) continue;
+          if (!isCellFree(nr, nc, clearNM)) { closed[n] = 1; continue; }
+          const step = Math.hypot(dr * GRID_RES * 60, dc * GRID_RES * 60 * cosL);
+          const ng = g[cur] + step;
+          if (ng < g[n]) { g[n] = ng; parent[n] = cur; heap.push(ng + h(nr, nc) * 1.1, n); }
+        }
+      }
+      if (parent[goal] === -1 && goal !== s) return null;
+      const path = [];
+      for (let p = goal; p !== -1; p = parent[p]) {
+        path.push(cellCenter(rMin + Math.floor(p / W), cMin + (p % W)));
+        if (p === s) break;
+      }
+      return path.reverse();
+    }
+
+    // Greedy line-of-sight smoothing with exact clearance checks
+    function smoothPath(pts, clearNM) {
+      if (pts.length <= 2) return pts.slice();
+      const out = [pts[0]];
+      let i = 0;
+      while (i < pts.length - 1) {
+        // binary-search-ish: try far first in shrinking jumps
+        let j = pts.length - 1;
+        let best = i + 1;
+        let lo = i + 1, hi = j;
+        if (isSegmentClear(pts[i], pts[hi], clearNM)) best = hi;
+        else {
+          while (lo < hi - 1) {
+            const mid = (lo + hi) >> 1;
+            if (isSegmentClear(pts[i], pts[mid], clearNM)) lo = mid; else hi = mid;
+          }
+          best = lo;
+          // walk forward a little in case clearance is non-monotonic
+          for (let k = best + 1; k < Math.min(pts.length, best + 30); k++) {
+            if (isSegmentClear(pts[i], pts[k], clearNM)) best = k;
           }
         }
+        out.push(pts[best]);
+        i = best;
       }
-      return false;
+      return out;
     }
 
-    // Checks if a straight leg between two marine points stays >= 100 yards offshore along its entire length
-    function isLegClearOfLand(pA, pB, minClearanceNM = MIN_SHORE_CLEARANCE_NM) {
-      const dist = calcGeodesicNM(pA[0], pA[1], pB[0], pB[1]);
-      const steps = Math.max(12, Math.ceil(dist / 2.5));
-      for (let s = 1; s < steps; s++) {
-        const f = s / steps;
-        const lat = pA[0] + f * (pB[0] - pA[0]);
-        const lng = pA[1] + f * (pB[1] - pA[1]);
-        if (isGroundedOrTooCloseToShore(lat, lng, minClearanceNM)) {
-          return false;
-        }
+    function routeSeaPath(gateA, gateB, clearNM) {
+      // Direct line already clear?
+      if (isSegmentClear(gateA, gateB, clearNM)) return { pts: [gateA, gateB], ok: true };
+      const sRC = snapToFreeCell(gateA[0], gateA[1], clearNM);
+      const eRC = snapToFreeCell(gateB[0], gateB[1], clearNM);
+      if (!sRC || !eRC) return { pts: [gateA, gateB], ok: false };
+      let path = null;
+      const pad = [80, 250, 100000];
+      for (const p of pad) {
+        const bounds = {
+          rMin: Math.max(1, Math.min(sRC[0], eRC[0]) - p), rMax: Math.min(GRID_ROWS - 2, Math.max(sRC[0], eRC[0]) + p),
+          cMin: Math.max(1, Math.min(sRC[1], eRC[1]) - p), cMax: Math.min(GRID_COLS - 2, Math.max(sRC[1], eRC[1]) + p)
+        };
+        path = aStarGrid(sRC, eRC, clearNM, bounds);
+        if (path) break;
       }
-      return true;
+      if (!path) return { pts: [gateA, gateB], ok: false };
+      // Anchor: gateway joins its snapped cell; allow smoothing to start from the gateway if it is itself clear
+      const startClear = coastDistNM(gateA[0], gateA[1], clearNM) >= clearNM && !isOnLand(gateA[0], gateA[1]);
+      const endClear = coastDistNM(gateB[0], gateB[1], clearNM) >= clearNM && !isOnLand(gateB[0], gateB[1]);
+      const raw = [...(startClear ? [gateA] : []), ...path, ...(endClear ? [gateB] : [])];
+      let sm = smoothPath(raw, clearNM);
+      sm = smoothPath(sm.slice().reverse(), clearNM).reverse();
+      const pts = [...(startClear ? [] : [gateA]), ...sm, ...(endClear ? [] : [gateB])];
+      return { pts, ok: true, approachStart: !startClear, approachEnd: !endClear };
     }
 
-    // Generates a safe harbour approach/departure gateway >= 100 yards (0.25 NM) offshore
     function getSafeHarbourGateway(node) {
-      if (node.id && PORT_APPROACH_GATEWAYS[node.id]) {
-        return PORT_APPROACH_GATEWAYS[node.id];
-      }
-      // If custom pin is already >= 0.25 NM offshore, it can be used directly
-      if (!isGroundedOrTooCloseToShore(node.lat, node.lng, 0.25)) {
-        return [node.lat, node.lng];
-      }
-      // Radial sea-search around coastal custom pin to find nearest open water >= 100 yards offshore
-      for (let radiusNM = 0.15; radiusNM <= 4.0; radiusNM += 0.15) {
-        const dLat = radiusNM / 60;
-        const dLng = radiusNM / (60 * Math.cos((node.lat * Math.PI) / 180));
-        for (let deg = 0; deg < 360; deg += 15) {
-          const rad = (deg * Math.PI) / 180;
-          const candLat = node.lat + Math.sin(rad) * dLat;
-          const candLng = node.lng + Math.cos(rad) * dLng;
-          if (!isGroundedOrTooCloseToShore(candLat, candLng, 0.15)) {
-            return [candLat, candLng];
-          }
-        }
-      }
+      if (node.id && PORT_APPROACH_GATEWAYS[node.id]) return PORT_APPROACH_GATEWAYS[node.id];
       return [node.lat, node.lng];
     }
 
-    // Recursively bends a leg seaward around headlands, peninsulas, and islands to maintain >= 100 yards shore clearance
-    function computeSafeSeaWaypoints(pStart, pEnd, depth = 0) {
-      if (depth > 4 || isLegClearOfLand(pStart, pEnd, MIN_SHORE_CLEARANCE_NM)) {
-        return [];
-      }
-
-      const midLat = (pStart[0] + pEnd[0]) / 2;
-      const midLng = (pStart[1] + pEnd[1]) / 2;
-      const dx = pEnd[1] - pStart[1];
-      const dy = pEnd[0] - pStart[0];
-      const segLen = Math.hypot(dx, dy) || 1e-6;
-      // Unit perpendicular vectors (left and right of track)
-      const perp1 = [-dy / segLen, dx / segLen];
-      const perp2 = [dy / segLen, -dx / segLen];
-
-      let bestBypass = null;
-      let bestTotalDist = Infinity;
-
-      // Search progressively wider offshore bypass offsets (from 2 NM up to 75 NM) on both sides
-      for (let offsetNM = 2; offsetNM <= 75; offsetNM += 2.5) {
-        const offsetDeg = offsetNM / 60;
-        for (const [py, px] of [perp1, perp2]) {
-          const cand = [midLat + py * offsetDeg, midLng + px * offsetDeg];
-          if (isGroundedOrTooCloseToShore(cand[0], cand[1], 0.25)) continue;
-
-          const firstHalfOk = isLegClearOfLand(pStart, cand, MIN_SHORE_CLEARANCE_NM);
-          const secondHalfOk = isLegClearOfLand(cand, pEnd, MIN_SHORE_CLEARANCE_NM);
-          if (firstHalfOk && secondHalfOk) {
-            const d =
-              calcGeodesicNM(pStart[0], pStart[1], cand[0], cand[1]) +
-              calcGeodesicNM(cand[0], cand[1], pEnd[0], pEnd[1]);
-            if (d < bestTotalDist) {
-              bestTotalDist = d;
-              bestBypass = cand;
-            }
-          }
-        }
-        if (bestBypass) break;
-      }
-
-      // Fallback if single bend cannot clear complex archipelago: pick clearest offshore midpoint & recurse
-      if (!bestBypass) {
-        for (let offsetNM = 5; offsetNM <= 90; offsetNM += 5) {
-          const offsetDeg = offsetNM / 60;
-          for (const [py, px] of [perp1, perp2]) {
-            const cand = [midLat + py * offsetDeg, midLng + px * offsetDeg];
-            if (!isGroundedOrTooCloseToShore(cand[0], cand[1], 0.5)) {
-              bestBypass = cand;
-              break;
-            }
-          }
-          if (bestBypass) break;
-        }
-      }
-
-      if (!bestBypass) return [];
-
-      const leftWpts = computeSafeSeaWaypoints(pStart, bestBypass, depth + 1);
-      const rightWpts = computeSafeSeaWaypoints(bestBypass, pEnd, depth + 1);
-      return [...leftWpts, bestBypass, ...rightWpts];
-    }
-
-    // Builds full safe marine path (Harbour Exit -> >=100yd Offshore Corridor -> Harbour Approach) & calculates true nautical distance
+    // Full leg: Marina -> approach gateway -> shore-clearance-checked offshore track -> approach gateway -> Marina
     function buildSafeMarineLegTrack(fromNode, toNode) {
+      const clearNM = getClearanceNM();
+      const key = `${fromNode.lat.toFixed(4)},${fromNode.lng.toFixed(4)}>${toNode.lat.toFixed(4)},${toNode.lng.toFixed(4)}|${clearNM.toFixed(4)}|${Coast.source}`;
+      const cached = legTrackCache.get(key);
+      if (cached) return cached;
+
       const startCoord = [fromNode.lat, fromNode.lng];
       const endCoord = [toNode.lat, toNode.lng];
       const startGate = getSafeHarbourGateway(fromNode);
       const endGate = getSafeHarbourGateway(toNode);
-
-      const offshoreWaypoints = computeSafeSeaWaypoints(startGate, endGate, 0);
+      const sea = routeSeaPath(startGate, endGate, clearNM);
 
       const fullTrack = [startCoord];
-      if (calcGeodesicNM(startCoord[0], startCoord[1], startGate[0], startGate[1]) > 0.03) {
-        fullTrack.push(startGate);
-      }
-      offshoreWaypoints.forEach((w) => fullTrack.push(w));
-      if (calcGeodesicNM(endGate[0], endGate[1], endCoord[0], endCoord[1]) > 0.03) {
-        fullTrack.push(endGate);
-      }
-      fullTrack.push(endCoord);
+      sea.pts.forEach((p) => {
+        const last = fullTrack[fullTrack.length - 1];
+        if (calcGeodesicNM(last[0], last[1], p[0], p[1]) > 0.01) fullTrack.push(p);
+      });
+      const lastPt = fullTrack[fullTrack.length - 1];
+      if (calcGeodesicNM(lastPt[0], lastPt[1], endCoord[0], endCoord[1]) > 0.01) fullTrack.push(endCoord);
 
       let totalNM = 0;
       for (let i = 0; i < fullTrack.length - 1; i++) {
-        totalNM += calcGeodesicNM(
-          fullTrack[i][0],
-          fullTrack[i][1],
-          fullTrack[i + 1][0],
-          fullTrack[i + 1][1]
-        );
+        totalNM += calcGeodesicNM(fullTrack[i][0], fullTrack[i][1], fullTrack[i + 1][0], fullTrack[i + 1][1]);
       }
 
-      return {
+      // Verify every offshore segment (harbour approach segments excluded) and record the tightest clearance
+      const offPts = sea.pts.slice(sea.approachStart ? 1 : 0, sea.pts.length - (sea.approachEnd ? 1 : 0));
+      let minClearNM = 5;
+      for (let i = 0; i < offPts.length - 1; i++) {
+        minClearNM = Math.min(minClearNM, segmentClearance(offPts[i][0], offPts[i][1], offPts[i + 1][0], offPts[i + 1][1], 5));
+      }
+      const result = {
         track: fullTrack,
-        offshoreWaypoints,
-        safeDistanceNM: totalNM
+        offshoreWaypoints: sea.pts.slice(1, -1),
+        offshoreTrack: offPts,
+        safeDistanceNM: totalNM,
+        routeOk: sea.ok && minClearNM >= clearNM - 1e-6,
+        minClearanceNM: minClearNM
       };
+      legTrackCache.set(key, result);
+      return result;
     }
 
     // Geodesic Great-Circle Distance (Nautical Miles) & Initial Bearing
@@ -1177,12 +1605,14 @@
       engine: 'ips650',
       tankCapacity: 2320,
       reservePct: 20,
+      startFuelPct: 100, // Fuel on board at departure (% of tank capacity)
       seaState: 0,       // Douglas Sea State 0..6
       windSpeed: 5,      // True wind speed in knots
       windDir: 135,      // True wind direction (coming FROM, 0-359°)
       seaPenaltyPct: 0,  // Payload & hull fouling trim %
       baseDistance: 366,
-      detourPerStop: 8,
+      detourPerStop: 2,
+      minClearanceM: 100, // Minimum distance off any coastline between harbour approach points (metres)
       portTimeMins: 70,
       dieselPrice: 1.95,
       startPortId: 'monaco',
@@ -1264,15 +1694,15 @@
 
     // 2B. Active Endpoint & Interpolation Helpers
     function getActiveEndpoints() {
-      const startPort = MED_PORTS.find((p) => p.id === state.startPortId) || MED_PORTS[8];
-      const endPort = MED_PORTS.find((p) => p.id === state.endPortId) || MED_PORTS[25];
+      const startPort = MED_PORTS.find((p) => p.id === state.startPortId) || MED_PORTS.find((p) => p.id === 'monaco');
+      const endPort = MED_PORTS.find((p) => p.id === state.endPortId) || MED_PORTS.find((p) => p.id === 'naples');
       return {
         start: state.customStart || startPort,
         end: state.customEnd || endPort
       };
     }
 
-    function syncDistanceFromPorts(multiplier = 1.045) {
+    function syncDistanceFromPorts(multiplier = 1.0) {
       const { start, end } = getActiveEndpoints();
       const safeLeg = buildSafeMarineLegTrack(start, end);
       const computedNM = Math.max(15, Math.min(1200, Math.round(safeLeg.safeDistanceNM * multiplier)));
@@ -1315,7 +1745,9 @@
 
       const reserveFuel = cfg.tankCapacity * (cfg.reservePct / 100);
       const usableFuel = Math.max(100, cfg.tankCapacity - reserveFuel);
-      const safeRange = usableFuel / specificFuel; // Max safe NM per leg
+      const safeRange = usableFuel / specificFuel; // Max safe NM per leg (full tank)
+      const startFuel = cfg.tankCapacity * ((cfg.startFuelPct ?? 100) / 100);
+      const firstLegRange = Math.max(0, startFuel - reserveFuel) / specificFuel; // Max safe NM before first fill
 
       const directSafeRoute = buildSafeMarineLegTrack(start, end);
       const geoDirect = Math.max(1, directSafeRoute.safeDistanceNM);
@@ -1350,6 +1782,9 @@
             toCoords: [toNode.lat, toNode.lng],
             safeTrack: safeLeg.track,
             offshoreWaypoints: safeLeg.offshoreWaypoints,
+            routeOk: safeLeg.routeOk,
+            offshoreTrack: safeLeg.offshoreTrack,
+            minClearanceNM: safeLeg.minClearanceNM,
             distance: legDist,
             legHeading,
             legMet,
@@ -1358,7 +1793,10 @@
         }
 
         const maxLegDist = Math.max(...legs.map((l) => l.distance));
-        const feasible = maxLegDist <= safeRange + 0.01;
+        // Leg 1 is limited by the fuel actually on board at departure; later legs start from a full tank
+        const feasible =
+          legs[0].distance <= firstLegRange + 0.01 &&
+          legs.slice(1).every((l) => l.distance <= safeRange + 0.01);
         return {
           stopsCount,
           legs,
@@ -1383,9 +1821,31 @@
 
         // Try 1, 2, or 3 stops automatically selected along the chosen route
         if (!chosen.feasible) {
+          // Early-fill option for a part-full departure: the bunkering hub reachable on departure fuel
+          // that adds the least detour, followed by evenly spaced stops for the rest of the passage
+          const earlyHub = () => {
+            let best = null, bestDetour = Infinity;
+            const direct = calcGeodesicNM(start.lat, start.lng, end.lat, end.lng);
+            MED_PORTS.forEach((p) => {
+              if (!p.bunkering) return;
+              const d1 = calcGeodesicNM(start.lat, start.lng, p.lat, p.lng);
+              if (d1 < 1 || d1 * 1.15 + halfDetour > firstLegRange) return; // 15% allowance for routing round land
+              if (calcGeodesicNM(p.lat, p.lng, end.lat, end.lng) < 1) return;
+              const detour = d1 + calcGeodesicNM(p.lat, p.lng, end.lat, end.lng) - direct;
+              if (detour < bestDetour) { bestDetour = detour; best = p; }
+            });
+            return best;
+          };
+          const startNotFull = (cfg.startFuelPct ?? 100) < 100;
+          const early = startNotFull ? earlyHub() : null;
           for (let tryStops = 1; tryStops <= 3; tryStops++) {
             const hubs = findOptimalBunkeringPorts(start, end, tryStops);
-            const cand = buildCandidate(hubs.length, hubs);
+            let cand = buildCandidate(hubs.length, hubs);
+            if (!cand.feasible && early) {
+              const rest = findOptimalBunkeringPorts(early, end, tryStops - 1).filter((h) => h.id !== early.id);
+              const alt = buildCandidate(rest.length + 1, [early, ...rest]);
+              if (alt.feasible) cand = alt;
+            }
             chosen = cand;
             if (cand.feasible) break;
           }
@@ -1393,7 +1853,7 @@
       }
 
       // Compute detailed fuel & timing per leg using leg-specific wind/wave heading
-      let currentTank = cfg.tankCapacity;
+      let currentTank = startFuel;
       let totalDistance = 0;
       let totalNavHours = 0;
       let totalFuelBurned = 0;
@@ -1460,6 +1920,8 @@
         usableFuel,
         reserveFuel,
         safeRange,
+        startFuel,
+        firstLegRange,
         stopsCount: chosen.stopsCount,
         portNames: chosen.portNames,
         stopHubs: chosen.stopHubs,
@@ -1482,6 +1944,15 @@
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals
       });
+    }
+
+    function clearanceLabel() {
+      const m = state.minClearanceM || 100;
+      return m < 400 ? `${m} m` : `${(m / 1852).toFixed(2).replace(/0$/, '')} NM`;
+    }
+    function formatClearance(nm) {
+      if (nm >= 4.99) return '> 5 NM';
+      return nm < 0.5 ? `${Math.round(nm * 1852)} m` : `${nm.toFixed(2)} NM`;
     }
 
     // 6. DOM References
@@ -1573,6 +2044,9 @@
       els.tankValue.textContent = `${formatNumber(state.tankCapacity)} L`;
       const resLiters = Math.round(state.tankCapacity * (state.reservePct / 100));
       els.reserveValue.textContent = `${state.reservePct}% (${formatNumber(resLiters)} L)`;
+      const startL = Math.round(state.tankCapacity * (state.startFuelPct / 100));
+      document.getElementById('startFuelValue').textContent =
+        state.startFuelPct >= 100 ? `Full (${formatNumber(startL)} L)` : `${state.startFuelPct}% (${formatNumber(startL)} L)`;
       els.priceValue.textContent = `€${state.dieselPrice.toFixed(2)} / L`;
       els.distValue.textContent = `${state.baseDistance} NM`;
       els.detourValue.textContent = `+${state.detourPerStop} NM`;
@@ -1580,6 +2054,21 @@
 
       // Evaluate current speed
       const res = evaluateSpeed(state.speed);
+
+      // Coastline source & clearance readouts
+      const coastBadge = document.getElementById('coastSourceBadge');
+      if (coastBadge) {
+        const ne = Coast.source === 'naturalearth';
+        coastBadge.textContent = ne ? 'COAST: NE 1:10m' : 'COAST: BUILT-IN (approx)';
+        coastBadge.title = ne
+          ? 'Natural Earth 1:10m land polygons (≈ few-hundred-metre accuracy). Not a substitute for official charts.'
+          : 'Natural Earth coastline could not be downloaded – using the coarse built-in outline. Clearance is NOT reliable.';
+        coastBadge.className = ne
+          ? 'px-1.5 py-0.5 rounded text-[9px] font-mono bg-cyan-500/15 text-cyan-600 dark:text-cyan-400'
+          : 'px-1.5 py-0.5 rounded text-[9px] font-mono bg-rose-500/15 text-rose-500';
+      }
+      const wptLegend = document.getElementById('mapWptLegend');
+      if (wptLegend) wptLegend.textContent = `≥${clearanceLabel()} Offshore WPT`;
 
       // Sync Sea State & Wind Readouts
       const ssObj = DOUGLAS_SEA_STATES[state.seaState] || DOUGLAS_SEA_STATES[0];
@@ -1603,7 +2092,21 @@
       const { start, end } = getActiveEndpoints();
       els.headerStartLabel.textContent = start.name;
       els.headerEndLabel.textContent = end.name;
-      els.tableSubtitle.textContent = `Assumes full tank departure from ${start.name} and top-off to 100% capacity at each scheduled fuel dock.`;
+      els.tableSubtitle.textContent = state.startFuelPct >= 100
+        ? `Assumes full tank departure from ${start.name} and top-off to 100% capacity at each scheduled fuel dock.`
+        : `Departs ${start.name} with ${state.startFuelPct}% (${formatNumber(Math.round(res.startFuel))} L) on board; tops off to 100% capacity at each scheduled fuel dock.`;
+      const sfWarn = document.getElementById('startFuelWarning');
+      if (state.startFuelPct <= state.reservePct) {
+        sfWarn.textContent = `⚠ At or below the ${state.reservePct}% safety reserve – refuel before departure.`;
+        sfWarn.classList.remove('hidden');
+      } else if (res.legs[0] && res.legs[0].distance > res.firstLegRange + 0.01) {
+        const startHasFuel = !state.customStart && (MED_PORTS.find((p) => p.id === state.startPortId) || {}).bunkering;
+        sfWarn.textContent = `⚠ Leg 1 (${Math.round(res.legs[0].distance)} NM) exceeds the ${Math.round(res.firstLegRange)} NM safe range on departure fuel` +
+          (startHasFuel ? ` – top up at ${start.short} before leaving.` : '.');
+        sfWarn.classList.remove('hidden');
+      } else {
+        sfWarn.classList.add('hidden');
+      }
       const waypointsParam = (res.stopHubs || []).map((h) => `${h.lat.toFixed(5)},${h.lng.toFixed(5)}`).join('/');
       const gmapsUrl = waypointsParam
         ? `https://www.google.com/maps/dir/${start.lat.toFixed(5)},${start.lng.toFixed(5)}/${waypointsParam}/${end.lat.toFixed(5)},${end.lng.toFixed(5)}`
@@ -1699,6 +2202,11 @@
                 <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                   HDG ${leg.legHeading.toString().padStart(3, '0')}° • ${leg.legMet.aspectLabel} Wind • SOG ${leg.effectiveSOG.toFixed(1)} kts
                 </div>
+                <div class="text-[10px] font-mono mt-0.5 ${leg.routeOk ? 'text-cyan-600 dark:text-cyan-400' : 'text-rose-500 font-semibold'}">
+                  ${leg.routeOk
+                    ? `Closest approach to land: ${formatClearance(leg.minClearanceNM)} (min ${clearanceLabel()}) • ${(leg.offshoreWaypoints || []).length} WPT`
+                    : '⚠ No track found meeting the clearance – check route manually'}
+                </div>
               </td>
               <td class="py-3 px-3 text-right font-mono text-slate-700 dark:text-slate-300">${leg.distance.toFixed(1)} NM</td>
               <td class="py-3 px-3 text-right font-mono text-slate-700 dark:text-slate-300">${formatHours(leg.navHours)}</td>
@@ -1751,12 +2259,7 @@
       const bunkeringPorts = MED_PORTS.filter((p) => p.bunkering);
       listEl.innerHTML = activeHubs
         .map((hub, idx) => {
-          const optionsHtml = bunkeringPorts
-            .map(
-              (p) =>
-                `<option value="${p.id}" ${p.id === hub.id ? 'selected' : ''}>${p.short}</option>`
-            )
-            .join('');
+          const optionsHtml = groupedPortOptions(bunkeringPorts, (p) => p.short, hub.id);
           return `
             <div class="flex items-center gap-1.5">
               <span class="font-mono text-[10px] font-bold text-amber-600 dark:text-amber-400 w-5 shrink-0">#${idx + 1}</span>
@@ -1799,14 +2302,102 @@
 
     // 7B. Interactive Google Maps Tile Chartplotter (Leaflet + Google Tiles)
     let passageMap = null;
-    let mapTileLayer = null;
     let mapRouteLayer = null;
     let mapLastEndpointsKey = '';
 
-    const GOOGLE_TILE_URLS = {
-      hybrid: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
-      road: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'
+    // Basemap providers per mode, tried in order. If a provider's tiles fail to load
+    // (blocked by CSP/firewall, rejected by the provider, offline), the next one is used automatically.
+    const TILE_PROVIDERS = {
+      hybrid: [
+        { name: 'Google Hybrid', layers: [{ url: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', subdomains: '0123', attribution: 'Map data © Google' }] },
+        { name: 'Esri World Imagery', layers: [
+          { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+          { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', attribution: '' }
+        ] }
+      ],
+      road: [
+        { name: 'Google Maps', layers: [{ url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', subdomains: '0123', attribution: 'Map data © Google' }] },
+        { name: 'CARTO Voyager', layers: [{ url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' }] }
+      ]
     };
+    let basemapGroup = null;
+    let basemapIndex = 0;
+
+    function setMapStatus(text) {
+      const el = document.getElementById('mapStatus');
+      if (!el) return;
+      el.textContent = text || '';
+      el.classList.toggle('hidden', !text);
+    }
+
+    function setBasemap(mode, providerIdx = 0) {
+      if (!passageMap) return;
+      const list = TILE_PROVIDERS[mode] || TILE_PROVIDERS.hybrid;
+      if (basemapGroup) passageMap.removeLayer(basemapGroup);
+      basemapIndex = providerIdx;
+      const provider = list[providerIdx];
+      basemapGroup = L.layerGroup().addTo(passageMap);
+      let loaded = 0, failed = 0, switched = false;
+      provider.layers.forEach((cfg, i) => {
+        const layer = L.tileLayer(cfg.url, {
+          maxZoom: 18,
+          subdomains: cfg.subdomains || 'abc',
+          attribution: cfg.attribution,
+          crossOrigin: false
+        });
+        if (i === 0) {
+          layer.on('tileload', () => { loaded++; });
+          layer.on('tileerror', () => {
+            failed++;
+            if (!switched && loaded === 0 && failed >= 4) {
+              switched = true;
+              if (providerIdx + 1 < list.length) {
+                console.warn(`Basemap "${provider.name}" failed to load – switching to "${list[providerIdx + 1].name}".`);
+                setBasemap(mode, providerIdx + 1);
+              } else {
+                setMapStatus('⚠ No basemap tiles could be loaded (network or content-security policy). Route overlay still shown.');
+              }
+            }
+          });
+        }
+        layer.addTo(basemapGroup);
+      });
+      basemapGroup.eachLayer((l) => l.bringToBack && l.bringToBack());
+      setMapStatus(providerIdx > 0 ? `Basemap: ${provider.name} (${list[0].name} unavailable)` : '');
+    }
+
+    // Load Leaflet JS/CSS, trying several CDNs
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.src = src; el.async = true;
+        el.onload = resolve; el.onerror = () => reject(new Error(`failed: ${src}`));
+        document.head.appendChild(el);
+      });
+    }
+    async function ensureLeaflet() {
+      if (typeof L !== 'undefined') return true;
+      const cdns = [
+        'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/',
+        'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/',
+        'https://unpkg.com/leaflet@1.9.4/dist/'
+      ];
+      for (const base of cdns) {
+        try {
+          const js = base.includes('cdnjs') ? 'leaflet.min.js' : 'leaflet.js';
+          const css = base.includes('cdnjs') ? 'leaflet.min.css' : 'leaflet.css';
+          const link = document.createElement('link');
+          link.rel = 'stylesheet'; link.href = base + css;
+          document.head.appendChild(link);
+          await loadScript(base + js);
+          if (typeof L !== 'undefined') return true;
+          link.remove();
+        } catch (e) {
+          console.info(`Leaflet CDN unavailable: ${base}`);
+        }
+      }
+      return false;
+    }
 
     function createPinIcon(hexColor, labelText) {
       return L.divIcon({
@@ -1826,7 +2417,11 @@
 
     function initPassageMap() {
       const mapEl = document.getElementById('passageMap');
-      if (!mapEl || typeof L === 'undefined') return;
+      if (!mapEl) return;
+      if (typeof L === 'undefined') {
+        mapEl.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:12px;text-align:center;padding:16px;">Map library (Leaflet) could not be loaded from any CDN.<br/>Check network / content-security policy.</div>';
+        return;
+      }
 
       passageMap = L.map('passageMap', {
         center: [42.2, 10.8],
@@ -1834,10 +2429,13 @@
         zoomControl: true
       });
 
-      mapTileLayer = L.tileLayer(GOOGLE_TILE_URLS[state.mapLayer], {
-        maxZoom: 18,
-        attribution: 'Map data © Google'
-      }).addTo(passageMap);
+      setBasemap(state.mapLayer, 0);
+
+      // Re-measure whenever the container's size changes (e.g. CSS applied after init) – prevents grey/blank tiles
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => passageMap && passageMap.invalidateSize()).observe(mapEl);
+      }
+      setTimeout(() => passageMap && passageMap.invalidateSize(), 250);
 
       mapRouteLayer = L.layerGroup().addTo(passageMap);
 
@@ -1876,7 +2474,7 @@
           setMapClickTarget('start');
         }
 
-        syncDistanceFromPorts(1.045);
+        syncDistanceFromPorts(1.0);
         updateDashboard();
       });
     }
@@ -1953,7 +2551,7 @@
             fillOpacity: 1
           })
             .bindPopup(
-              `<div style="font-size:11px;"><strong>Offshore Safe Waypoint</strong><br/>Clearance: ≥ 100 yds (0.05 NM) from shore<br/><span style="font-family:monospace;color:#38BDF8;">${wpt[0].toFixed(3)}°N, ${wpt[1].toFixed(3)}°E</span></div>`
+              `<div style="font-size:11px;"><strong>Offshore Safe Waypoint</strong><br/>Turning point – track keeps ≥ ${clearanceLabel()} off the ${Coast.source === 'naturalearth' ? 'Natural Earth 1:10m' : 'built-in'} coastline<br/><span style="font-family:monospace;color:#38BDF8;">${wpt[0].toFixed(3)}°N, ${wpt[1].toFixed(3)}°E</span></div>`
             )
             .addTo(mapRouteLayer);
         });
@@ -2032,7 +2630,7 @@
         els.endPortSelect.value = portId;
       }
       if (passageMap) passageMap.closePopup();
-      syncDistanceFromPorts(1.045);
+      syncDistanceFromPorts(1.0);
       updateDashboard();
     };
 
@@ -2049,11 +2647,24 @@
       updateDashboard();
     };
 
+    function groupedPortOptions(ports, labelFn, selectedId = null) {
+      const order = ['Spain', 'France', 'Monaco', 'Italy'];
+      return order
+        .map((country) => {
+          const list = ports.filter((p) => p.country === country);
+          if (!list.length) return '';
+          const opts = list
+            .map((p) => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${labelFn(p)}</option>`)
+            .join('');
+          return `<optgroup label="${country}">${opts}</optgroup>`;
+        })
+        .join('');
+    }
+
     function populatePortDropdowns() {
       const buildOptions = (customLabel) => {
         const customOpt = `<option value="custom">${customLabel}</option>`;
-        const portOpts = MED_PORTS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
-        return customOpt + portOpts;
+        return customOpt + groupedPortOptions(MED_PORTS, (p) => `${p.name}${p.bunkering ? '' : ' (no fuel)'}`);
       };
       els.startPortSelect.innerHTML = buildOptions('📍 Custom Map Pin (Departure)');
       els.endPortSelect.innerHTML = buildOptions('📍 Custom Map Pin (Destination)');
@@ -2537,7 +3148,7 @@
       if (e.target.value !== 'custom') {
         state.startPortId = e.target.value;
         state.customStart = null;
-        syncDistanceFromPorts(1.045);
+        syncDistanceFromPorts(1.0);
         updateDashboard();
       }
     });
@@ -2545,7 +3156,7 @@
       if (e.target.value !== 'custom') {
         state.endPortId = e.target.value;
         state.customEnd = null;
-        syncDistanceFromPorts(1.045);
+        syncDistanceFromPorts(1.0);
         updateDashboard();
       }
     });
@@ -2561,7 +3172,7 @@
       }
       els.startPortSelect.value = state.customStart ? 'custom' : state.startPortId;
       els.endPortSelect.value = state.customEnd ? 'custom' : state.endPortId;
-      syncDistanceFromPorts(1.045);
+      syncDistanceFromPorts(1.0);
       updateDashboard();
     });
     document.getElementById('addFuelStopBtn').addEventListener('click', () => {
@@ -2590,13 +3201,13 @@
 
     document.getElementById('mapLayerHybridBtn').addEventListener('click', () => {
       state.mapLayer = 'hybrid';
-      if (mapTileLayer) mapTileLayer.setUrl(GOOGLE_TILE_URLS.hybrid);
+      setBasemap('hybrid', 0);
       document.getElementById('mapLayerHybridBtn').className = 'px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white font-semibold transition';
       document.getElementById('mapLayerRoadBtn').className = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition';
     });
     document.getElementById('mapLayerRoadBtn').addEventListener('click', () => {
       state.mapLayer = 'road';
-      if (mapTileLayer) mapTileLayer.setUrl(GOOGLE_TILE_URLS.road);
+      setBasemap('road', 0);
       document.getElementById('mapLayerRoadBtn').className = 'px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-700 text-white font-semibold transition';
       document.getElementById('mapLayerHybridBtn').className = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-sky-400 transition';
     });
@@ -2640,6 +3251,10 @@
       state.tankCapacity = parseInt(e.target.value, 10);
       updateDashboard();
     });
+    document.getElementById('startFuelSlider').addEventListener('input', (e) => {
+      state.startFuelPct = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
     els.reserveSlider.addEventListener('input', (e) => {
       state.reservePct = parseInt(e.target.value, 10);
       updateDashboard();
@@ -2654,6 +3269,11 @@
     });
     els.detourSlider.addEventListener('input', (e) => {
       state.detourPerStop = parseInt(e.target.value, 10);
+      updateDashboard();
+    });
+    document.getElementById('clearanceSelect').addEventListener('change', (e) => {
+      state.minClearanceM = parseInt(e.target.value, 10);
+      syncDistanceFromPorts(1.0);
       updateDashboard();
     });
     els.portTimeSlider.addEventListener('input', (e) => {
@@ -2702,10 +3322,13 @@
       els.seaSlider.value = state.seaPenaltyPct;
       els.tankSlider.value = state.tankCapacity;
       els.reserveSlider.value = state.reservePct;
+      document.getElementById('startFuelSlider').value = state.startFuelPct;
       els.priceSlider.value = state.dieselPrice;
       els.distSlider.value = state.baseDistance;
       els.detourSlider.value = state.detourPerStop;
       els.portTimeSlider.value = state.portTimeMins;
+      document.getElementById('clearanceSelect').value = String(state.minClearanceM);
+      syncDistanceFromPorts(1.0);
       setMapClickTarget('start');
       mapLastEndpointsKey = '';
       updateDashboard();
@@ -2724,9 +3347,14 @@
     });
 
     // Initialize on Window Load
-    window.onload = function () {
+    window.onload = async function () {
       populatePortDropdowns();
+      await ensureLeaflet();
       initPassageMap();
+      initBuiltinCoast();
+      const ok = await loadNaturalEarthCoast();
+      if (!ok) initBuiltinCoast();
+      syncDistanceFromPorts(1.0);
       updateDashboard();
     };
   </script>

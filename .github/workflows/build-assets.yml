@@ -1,0 +1,30 @@
+name: Build CSS and coastline
+
+on:
+  push:
+    branches: [All_Ports]
+    paths-ignore: ['tailwind.css', 'land-10m.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Tailwind CSS
+        run: npx -y tailwindcss@3 -i ./src/input.css -o ./tailwind.css --minify
+      - name: Download Natural Earth 1:10m coastline
+        run: curl -fsSL -o land-10m.json https://cdn.jsdelivr.net/npm/world-atlas@2/land-10m.json
+      - name: Commit built assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tailwind.css land-10m.json
+          git diff --cached --quiet || git commit -m "Build tailwind.css and land-10m.json"
+          git push
