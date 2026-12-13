@@ -742,6 +742,7 @@
           </div>
 
           <div class="overflow-x-auto">
+            <div id="fuelHoursBanner" class="hidden mb-3 rounded-lg border px-3 py-2 text-xs font-semibold"></div>
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -775,7 +776,7 @@
                 Tyrrhenian Bunkering & Marina Operations Advisory
               </div>
               <p class="leading-relaxed text-slate-600 dark:text-slate-400">
-                • <strong>Midday Siesta Closure:</strong> Most Italian marina fuel quays (including Portoferraio, Cala Galera, and Riva di Traiano) close strictly between <strong>12:30 and 15:30</strong>, and shut down after <strong>18:30–19:00</strong>. Time your departure from Monaco (ideally 06:00–06:30) to clear the fuel dock before noon.<br/>
+                • <strong>Fuel-dock hours are checked automatically</strong> against each stop's arrival time (local time, by season). Monaco, Saint-Jean-Cap-Ferrat and Porquerolles use published hours (<em>confirmed</em>); other docks use regional patterns (<em>assumed</em>) – e.g. Italian fuel quays typically close <strong>12:30–15:30</strong> and after <strong>19:00</strong> in summer. Hover a flag for details and always call ahead.<br/>
                 • <strong>VHF & High-Flow Nozzles:</strong> Hail the marina fuel berth on <strong>VHF Ch. 09</strong> (or Ch. 74 at Cala Galera) 15 minutes prior to arrival and request the <em>high-flow commercial diesel pump</em> (120–150 L/min) to keep bunkering turnarounds under 70 minutes.
               </p>
             </div>
@@ -928,7 +929,7 @@
       { id: 'ezebeach', country: 'France', name: 'Èze-sur-Mer beach', short: 'Èze Beach', lat: 43.7215, lng: 7.3635, gw: [43.718, 7.365], bunkering: false },
       { id: 'capferrat', country: 'France', name: 'Port de Saint-Jean-Cap-Ferrat', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6881, lng: 7.3339, gw: [43.682, 7.345], bunkering: true },
       { id: 'monaco', country: 'Monaco', name: 'Port Hercule, Monaco', short: 'Monaco', lat: 43.7347, lng: 7.4239, gw: [43.728, 7.438], bunkering: true },
-      { id: 'fontvieille', country: 'Monaco', name: 'Port de Fontvieille, Monaco', short: 'Fontvieille', lat: 43.7310, lng: 7.4190, gw: [43.723, 7.424], bunkering: true },
+      { id: 'fontvieille', country: 'Monaco', name: 'Port de Fontvieille, Monaco (fuel at Port Hercule)', short: 'Fontvieille', lat: 43.7310, lng: 7.4190, gw: [43.723, 7.424], bunkering: false },
       { id: 'menton', country: 'France', name: 'Port de Menton Garavan', short: 'Menton', lat: 43.7820, lng: 7.5240, gw: [43.775, 7.531], bunkering: true },
       // ---------------- FRANCE – Corsica ----------------
       { id: 'calvi', country: 'France', name: 'Port de Plaisance, Calvi (Corsica)', short: 'Calvi', lat: 42.5661, lng: 8.7592, gw: [42.580, 8.765], bunkering: true },
@@ -1125,6 +1126,126 @@
       { id: 'kalamis', country: 'Turkey', name: 'Setur Kalamış Marina, İstanbul', short: 'İstanbul (Kalamış)', lat: 40.9770, lng: 29.0400, gw: [40.971, 29.034], bunkering: true },
       { id: 'alanya', country: 'Turkey', name: 'Alanya Marina', short: 'Alanya', lat: 36.5290, lng: 32.0350, gw: [36.524, 32.026], bunkering: true },
     ];
+
+    // ---- Fuel-dock opening hours ----
+    // Rules: { months:[1-12], days:[0=Sun..6=Sat], hours:[['08:00','12:30'],['15:30','19:00']] } – first matching rule wins.
+    // 'confirmed' = published by the port/pilot guide; 'assumed' = regional seasonal pattern – call ahead to confirm.
+    const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6], MON_SAT = [1, 2, 3, 4, 5, 6], MON_FRI = [1, 2, 3, 4, 5];
+    const SUMMER = [6, 7, 8, 9], SHOULDER = [4, 5, 10], WINTER = [11, 12, 1, 2, 3];
+    const PORT_TZ = {
+      Spain: 'Europe/Madrid', France: 'Europe/Paris', Monaco: 'Europe/Monaco', Italy: 'Europe/Rome', Malta: 'Europe/Malta',
+      Croatia: 'Europe/Zagreb', Montenegro: 'Europe/Podgorica', Albania: 'Europe/Tirane', Greece: 'Europe/Athens', Turkey: 'Europe/Istanbul'
+    };
+    const REGIONAL_FUEL_HOURS = {
+      France: [
+        { months: SUMMER, days: ALL_DAYS, hours: [['08:00', '12:00'], ['14:00', '19:00']] },
+        { months: SHOULDER, days: ALL_DAYS, hours: [['08:30', '12:00'], ['14:00', '18:00']] },
+        { months: WINTER, days: MON_SAT, hours: [['09:00', '12:00'], ['14:00', '17:00']] }
+      ],
+      Italy: [
+        { months: SUMMER, days: ALL_DAYS, hours: [['08:00', '12:30'], ['15:30', '19:00']] },
+        { months: SHOULDER, days: ALL_DAYS, hours: [['08:30', '12:30'], ['15:00', '18:00']] },
+        { months: WINTER, days: MON_SAT, hours: [['08:30', '12:30'], ['14:30', '17:00']] }
+      ],
+      Monaco: [{ months: [...SUMMER, ...SHOULDER, ...WINTER], days: ALL_DAYS, hours: [['08:00', '18:00']] }],
+      Spain: [
+        { months: SUMMER, days: ALL_DAYS, hours: [['09:00', '14:00'], ['16:00', '20:00']] },
+        { months: [...SHOULDER, ...WINTER], days: MON_SAT, hours: [['09:00', '14:00'], ['16:00', '18:00']] }
+      ],
+      Malta: [
+        { months: [...SUMMER, ...SHOULDER], days: ALL_DAYS, hours: [['07:00', '19:00']] },
+        { months: WINTER, days: ALL_DAYS, hours: [['07:00', '17:00']] }
+      ],
+      Croatia: [
+        { months: SUMMER, days: ALL_DAYS, hours: [['07:00', '21:00']] },
+        { months: SHOULDER, days: ALL_DAYS, hours: [['07:00', '19:00']] },
+        { months: WINTER, days: MON_SAT, hours: [['07:00', '15:00']] }
+      ],
+      Montenegro: [
+        { months: [...SUMMER, ...SHOULDER], days: ALL_DAYS, hours: [['08:00', '20:00']] },
+        { months: WINTER, days: MON_SAT, hours: [['08:00', '16:00']] }
+      ],
+      Albania: [{ months: [...SUMMER, ...SHOULDER, ...WINTER], days: ALL_DAYS, hours: [['08:00', '18:00']] }],
+      Greece: [
+        { months: SUMMER, days: ALL_DAYS, hours: [['08:00', '14:00'], ['17:00', '20:00']] },
+        { months: [...SHOULDER, ...WINTER], days: MON_FRI, hours: [['08:00', '14:00']] }
+      ],
+      Turkey: [
+        { months: [...SUMMER, ...SHOULDER], days: ALL_DAYS, hours: [['08:00', '20:00']] },
+        { months: WINTER, days: ALL_DAYS, hours: [['08:00', '18:00']] }
+      ]
+    };
+    // Published hours (season months for Monaco high season assumed Jun–Sep)
+    const PORT_FUEL_HOURS = {
+      monaco: { source: 'confirmed', note: 'Ports de Monaco: high season 08:00–20:00 daily; low season Mon–Fri 08:00–18:00, Sat 08:00–12:00. Tel +377 93 50 20 30.', rules: [
+        { months: SUMMER, days: ALL_DAYS, hours: [['08:00', '20:00']] },
+        { months: [...SHOULDER, ...WINTER], days: MON_FRI, hours: [['08:00', '18:00']] },
+        { months: [...SHOULDER, ...WINTER], days: [6], hours: [['08:00', '12:00']] }
+      ] },
+      capferrat: { source: 'confirmed', note: 'Port guide: Jul–Aug 08:00–20:00; May, Jun, Sep, Oct 10:00–17:00; Nov–Mar Wednesdays & Saturdays only. Tel 04 93 76 45 45.', rules: [
+        { months: [7, 8], days: ALL_DAYS, hours: [['08:00', '20:00']] },
+        { months: [5, 6, 9, 10], days: ALL_DAYS, hours: [['10:00', '17:00']] },
+        { months: [11, 12, 1, 2, 3, 4], days: [3, 6], hours: [['10:00', '17:00']] }
+      ] },
+      porquerolles: { source: 'confirmed', note: '24-hour card-operated pump (diesel & petrol).', rules: [
+        { months: [...SUMMER, ...SHOULDER, ...WINTER], days: ALL_DAYS, hours: [['00:00', '24:00']] }
+      ] }
+    };
+
+    function fuelHoursFor(port) {
+      if (PORT_FUEL_HOURS[port.id]) return { ...PORT_FUEL_HOURS[port.id], tz: PORT_TZ[port.country] || 'Europe/Paris' };
+      return {
+        source: 'assumed', tz: PORT_TZ[port.country] || 'Europe/Paris',
+        note: `Typical ${port.country} marina fuel-dock pattern – not confirmed for this port.` + (port.country === 'Greece' ? ' Fuel is often delivered by tanker truck: book ahead.' : ''),
+        rules: REGIONAL_FUEL_HOURS[port.country] || REGIONAL_FUEL_HOURS.France
+      };
+    }
+    function localParts(ms, tz) {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, month: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+      const get = (t) => (parts.find((p) => p.type === t) || {}).value;
+      const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+      return { month: +get('month'), day: wd, mins: +get('hour') * 60 + +get('minute') };
+    }
+    const hm = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    // Returns the open window [startMin, endMin] containing the given local time, or null
+    function openWindowAt(sched, ms) {
+      const lp = localParts(ms, sched.tz);
+      const rule = sched.rules.find((r) => r.months.includes(lp.month) && r.days.includes(lp.day));
+      if (!rule) return null;
+      for (const [a, b] of rule.hours) { if (lp.mins >= hm(a) && lp.mins < hm(b)) return { lp, start: hm(a), end: hm(b) }; }
+      return null;
+    }
+    // Fuel-dock check for an arrival: open / closing soon / closed (lunch, evening, day, season) + next opening
+    function fuelDockCheck(port, arrivalMs, needMins = 30) {
+      const sched = fuelHoursFor(port);
+      const w = openWindowAt(sched, arrivalMs);
+      const lp = localParts(arrivalMs, sched.tz);
+      const fmtLocal = (ms) => new Date(ms).toLocaleString('en-GB', { timeZone: sched.tz, weekday: 'short', hour: '2-digit', minute: '2-digit' });
+      if (w) {
+        const left = w.end - lp.mins;
+        if (w.end >= 1440 || left >= needMins) return { level: 'ok', text: `Fuel dock open on arrival${w.end >= 1440 && w.start === 0 ? ' (24 h)' : ''}`, sched };
+        return { level: 'warn', text: `Fuel dock closes ${String(Math.floor(w.end / 60)).padStart(2, '0')}:${String(w.end % 60).padStart(2, '0')} – only ${left} min after arrival`, sched };
+      }
+      // find next opening (15-min steps, up to 8 days)
+      let next = null;
+      const step = 5 * 60000;
+      for (let t = Math.ceil((arrivalMs + 1) / step) * step; t < arrivalMs + 8 * 86400000; t += step) {
+        if (openWindowAt(sched, t)) { next = t; break; }
+      }
+      const todayRule = sched.rules.find((r) => r.months.includes(lp.month) && r.days.includes(lp.day));
+      let why = 'closed';
+      if (!todayRule) why = 'closed today';
+      else {
+        const first = hm(todayRule.hours[0][0]), last = hm(todayRule.hours[todayRule.hours.length - 1][1]);
+        why = lp.mins < first ? 'not yet open' : lp.mins >= last ? 'closed for the evening' : 'midday closure';
+      }
+      const waitMins = next ? Math.round((next - arrivalMs) / 60000) : null;
+      return {
+        level: 'closed',
+        text: `Fuel dock ${why} on arrival` + (next ? ` – opens ${fmtLocal(next)} (wait ${formatHours(waitMins / 60)})` : ' – no opening found in the next week'),
+        waitMins, sched
+      };
+    }
 
     // Offshore approach gateways derived from the database
     const PORT_APPROACH_GATEWAYS = Object.fromEntries(MED_PORTS.map((p) => [p.id, p.gw]));
@@ -2308,7 +2429,9 @@
           const fuelAvail = idx === 0 ? startFuel : cfg.tankCapacity;
           const legSafeRange = Math.max(0, fuelAvail - reserveFuel) / legSpecFuel;
 
+          const fuelCheck = idx < stopsCount ? fuelDockCheck(waypointHubs[idx], endMs, Math.min(cfg.portTimeMins, 45)) : null;
           legs.push({
+            fuelCheck,
             startMs,
             endMs,
             forecast,
@@ -2810,11 +2933,29 @@
               </td>
               <td class="py-3 px-3 text-right font-mono text-slate-500 dark:text-slate-400">
                 ${leg.isStopArrival ? `+${leg.portDelayMins}m` : 'Arrival'}
+                ${leg.fuelCheck ? `<div class="mt-1 text-[10px] font-semibold whitespace-normal leading-snug ${leg.fuelCheck.level === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : leg.fuelCheck.level === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-500'}" title="${leg.fuelCheck.sched.note}">${leg.fuelCheck.level === 'ok' ? '⛽ ' : '⚠ '}${leg.fuelCheck.text}<span class="font-normal text-slate-400"> · ${leg.fuelCheck.sched.source}</span></div>` : ''}
               </td>
             </tr>
           `;
         })
         .join('');
+
+      // Fuel-dock opening-hours banner
+      const fuelBanner = document.getElementById('fuelHoursBanner');
+      const fuelIssues = res.legs.filter((l) => l.fuelCheck && l.fuelCheck.level !== 'ok');
+      if (fuelBanner) {
+        if (fuelIssues.length) {
+          const closed = fuelIssues.filter((l) => l.fuelCheck.level === 'closed');
+          const waits = closed.reduce((a, l) => a + (l.fuelCheck.waitMins || 0), 0);
+          fuelBanner.textContent = `⚠ ${fuelIssues.length} fuel stop${fuelIssues.length > 1 ? 's' : ''} ` +
+            `${fuelIssues.length === 1 ? 'arrives' : 'arrive'} ${closed.length ? 'when the fuel dock is closed' : 'close to closing time'}: ` +
+            fuelIssues.map((l) => `${l.to} (${l.fuelCheck.text.replace(/^Fuel dock /, '')})`).join('; ') +
+            (waits ? `. Waiting would add about ${formatHours(waits / 60)} – try changing the departure time or speed.` : '.');
+          fuelBanner.className = `mb-3 rounded-lg border px-3 py-2 text-xs font-semibold ${closed.length ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400' : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400'}`;
+        } else {
+          fuelBanner.className = 'hidden';
+        }
+      }
 
       // Render Editable Fuel Stops UI in Sidebar
       renderFuelStopsEditor(res);
@@ -3174,7 +3315,9 @@
           icon: createPinIcon('#F59E0B', `FUEL ${idx + 1}: ${hub.short}`)
         })
           .bindPopup(
-            `<strong>Refill Stop ${idx + 1}: ${hub.name}</strong><br/>Uplift: +${Math.round(
+            `<strong>Refill Stop ${idx + 1}: ${hub.name}</strong><br/>` +
+            (leg && leg.fuelCheck ? `<span style="color:${leg.fuelCheck.level === 'ok' ? '#10B981' : leg.fuelCheck.level === 'warn' ? '#F59E0B' : '#F43F5E'}">${leg.fuelCheck.text}</span> <span style="color:#94A3B8">(${leg.fuelCheck.sched.source})</span><br/>` : '') +
+            `Uplift: +${Math.round(
               leg ? leg.refuelUplift : 0
             )} L Diesel`
           )
