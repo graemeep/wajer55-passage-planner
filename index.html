@@ -927,7 +927,7 @@
       { id: 'nice', country: 'France', name: 'Port Lympia, Nice', short: 'Nice', lat: 43.6950, lng: 7.2850, gw: [43.687, 7.291], bunkering: true },
       { id: 'beaulieu', country: 'France', name: 'Port de Beaulieu-sur-Mer', short: 'Beaulieu', lat: 43.7060, lng: 7.3360, gw: [43.699, 7.344], bunkering: true },
       { id: 'ezebeach', country: 'France', name: 'Èze-sur-Mer beach', short: 'Èze Beach', lat: 43.7215, lng: 7.3635, gw: [43.718, 7.365], bunkering: false },
-      { id: 'capferrat', country: 'France', name: 'Port de Saint-Jean-Cap-Ferrat', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6881, lng: 7.3339, gw: [43.682, 7.345], bunkering: true },
+      { id: 'capferrat', country: 'France', name: 'Port de Saint-Jean-Cap-Ferrat (fuel berth)', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6905, lng: 7.3360, gw: [43.6868, 7.3555], bunkering: true },
       { id: 'monaco', country: 'Monaco', name: 'Port Hercule, Monaco', short: 'Monaco', lat: 43.7347, lng: 7.4239, gw: [43.728, 7.438], bunkering: true },
       { id: 'fontvieille', country: 'Monaco', name: 'Port de Fontvieille, Monaco (fuel at Port Hercule)', short: 'Fontvieille', lat: 43.7310, lng: 7.4190, gw: [43.723, 7.424], bunkering: false },
       { id: 'menton', country: 'France', name: 'Port de Menton Garavan', short: 'Menton', lat: 43.7820, lng: 7.5240, gw: [43.775, 7.531], bunkering: true },
@@ -1246,6 +1246,13 @@
         waitMins, sched
       };
     }
+
+    // Fixed harbour exit lanes (marina -> ... -> gateway). Arrivals use the same lane in reverse.
+    // Saint-Jean-Cap-Ferrat: fuel berth -> north entrance (jetty-head light 43°41.5'N 7°20.2'E) -> into the
+    // Baie de Beaulieu -> out past Pointe Saint-Hospice (43.6867 N, 7.3497 E), leaving it to starboard.
+    const PORT_APPROACH_LANES = {
+      capferrat: [[43.6905, 7.3360], [43.6926, 7.3369], [43.6950, 7.3430], [43.6868, 7.3555]]
+    };
 
     // Offshore approach gateways derived from the database
     const PORT_APPROACH_GATEWAYS = Object.fromEntries(MED_PORTS.map((p) => [p.id, p.gw]));
@@ -1941,11 +1948,15 @@
       const endGate = getSafeHarbourGateway(toNode);
       const sea = routeSeaPath(startGate, endGate, clearNM);
 
-      const fullTrack = [startCoord];
+      // Fixed exit/entry lanes (e.g. Cap Ferrat via Baie de Beaulieu round Pointe Saint-Hospice)
+      const exitLane = (fromNode.id && PORT_APPROACH_LANES[fromNode.id]) || null;
+      const entryLane = (toNode.id && PORT_APPROACH_LANES[toNode.id]) ? PORT_APPROACH_LANES[toNode.id].slice().reverse() : null;
+      const fullTrack = exitLane ? exitLane.slice(0, -1) : [startCoord];
       sea.pts.forEach((p) => {
         const last = fullTrack[fullTrack.length - 1];
         if (calcGeodesicNM(last[0], last[1], p[0], p[1]) > 0.01) fullTrack.push(p);
       });
+      if (entryLane) entryLane.slice(1).forEach((p) => fullTrack.push(p));
       const lastPt = fullTrack[fullTrack.length - 1];
       if (calcGeodesicNM(lastPt[0], lastPt[1], endCoord[0], endCoord[1]) > 0.01) fullTrack.push(endCoord);
 
