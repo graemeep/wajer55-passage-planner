@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wajer 55 Passage Planner & Fuel Optimizer — Monaco to Naples</title>
+  <title>Wajer 55 Passage Planner & Fuel Optimizer — Saint-Jean-Cap-Ferrat</title>
   <!-- Compiled Tailwind (build: npx tailwindcss@3 -i ./src/input.css -o ./tailwind.css --minify) -->
   <link rel="stylesheet" href="tailwind.css" onerror="window.__twFallback && window.__twFallback()" />
   <script>
@@ -133,9 +133,9 @@
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <span id="headerStartLabel">Port Hercule, Monaco</span>
+            <span id="headerStartLabel">Port de Saint-Jean-Cap-Ferrat (fuel berth)</span>
             <span class="text-sky-500">→</span>
-            <span id="headerEndLabel">Mergellina, Naples</span>
+            <span id="headerEndLabel">Pampelonne Beach, Saint-Tropez</span>
             <span class="hidden sm:inline text-slate-400 dark:text-slate-600">•</span>
             <span class="hidden sm:inline font-mono text-[11px]" id="headerEngineLabel">3× Volvo Penta D6-IPS650</span>
           </p>
@@ -324,7 +324,7 @@
             <button data-preset="eco" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
               <div>
                 <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-emerald-500 transition">Eco Displacement</div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400">Non-stop direct • ~44% fuel left</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Lowest burn per mile • slowest</div>
               </div>
               <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">9.5 kts</span>
             </button>
@@ -340,7 +340,7 @@
             <button data-preset="sweet" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-sky-500/60 bg-sky-500/10 dark:bg-sky-500/10 transition flex items-center justify-between">
               <div>
                 <div class="text-xs font-semibold text-sky-700 dark:text-sky-300">Planing Sweet Spot ★</div>
-                <div class="text-[11px] text-sky-600/80 dark:text-sky-400/80">Peak hull efficiency • 1 stop</div>
+                <div class="text-[11px] text-sky-600/80 dark:text-sky-400/80">Peak hull efficiency</div>
               </div>
               <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-sky-500 text-slate-950">24.5 kts</span>
             </button>
@@ -348,7 +348,7 @@
             <button data-preset="catalogue" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
               <div>
                 <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-amber-500 transition">Catalogue Cruise</div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400">Fast 1-stop passage (~14h 30m)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Fast planing cruise</div>
               </div>
               <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">28.0 kts</span>
             </button>
@@ -356,7 +356,7 @@
             <button data-preset="wot" class="preset-btn group text-left px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-purple-500/50 bg-slate-50/70 dark:bg-[#162033]/60 transition flex items-center justify-between">
               <div>
                 <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-purple-400 transition">Full Throttle (WOT)</div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400">Max speed • Forces 2nd stop</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Max speed • highest burn</div>
               </div>
               <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">38.0 kts</span>
             </button>
@@ -728,7 +728,7 @@
                 Leg-by-Leg Passage Plan & Bunkering Schedule
               </h2>
               <p class="text-xs text-slate-500 dark:text-slate-400" id="tableSubtitle">
-                Assumes full tank departure from Port Hercule (Monaco) and top-off to 100% capacity at each scheduled fuel dock.
+                Assumes full tank departure from Port de Saint-Jean-Cap-Ferrat and top-off to 100% capacity at each scheduled fuel dock.
               </p>
             </div>
             <div class="flex items-center gap-2 text-xs font-mono">
@@ -789,7 +789,7 @@
 
   <script>
     /**
-     * WAJER 55 PASSAGE PLANNER & FUEL OPTIMIZER (MONACO -> NAPLES)
+     * WAJER 55 PASSAGE PLANNER & FUEL OPTIMIZER (default: SAINT-JEAN-CAP-FERRAT -> PAMPELONNE)
      * Hydrodynamic & Passage Physics Engine + Multi-Panel Telemetry Renderer
      */
 
@@ -2091,8 +2091,8 @@
       minClearanceM: 100, // Minimum distance off any coastline between harbour approach points (metres)
       portTimeMins: 70,
       dieselPrice: 1.95,
-      startPortId: 'monaco',
-      endPortId: 'naples',
+      startPortId: 'capferrat',  // all journeys start from Saint-Jean-Cap-Ferrat (fuel berth)
+      endPortId: 'pampelonne',   // initial destination: Pampelonne Beach
       customStart: null,
       customEnd: null,
       manualStopIds: null, // null = Automatic optimal bunkering; Array of port IDs = User-edited stops
@@ -2170,8 +2170,8 @@
 
     // 2B. Active Endpoint & Interpolation Helpers
     function getActiveEndpoints() {
-      const startPort = MED_PORTS.find((p) => p.id === state.startPortId) || MED_PORTS.find((p) => p.id === 'monaco');
-      const endPort = MED_PORTS.find((p) => p.id === state.endPortId) || MED_PORTS.find((p) => p.id === 'naples');
+      const startPort = MED_PORTS.find((p) => p.id === state.startPortId) || MED_PORTS.find((p) => p.id === 'capferrat');
+      const endPort = MED_PORTS.find((p) => p.id === state.endPortId) || MED_PORTS.find((p) => p.id === 'pampelonne');
       return {
         start: state.customStart || startPort,
         end: state.customEnd || endPort
