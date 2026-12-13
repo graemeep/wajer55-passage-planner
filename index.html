@@ -879,12 +879,16 @@
       { id: 'straphael', country: 'France', name: 'Port Santa Lucia, Saint-Raphaël', short: 'Saint-Raphaël', lat: 43.4130, lng: 6.7920, gw: [43.404, 6.796], bunkering: true },
       // ---------------- FRANCE – Côte d'Azur / Monaco ----------------
       { id: 'mandelieu', country: 'France', name: 'Port de Mandelieu-La Napoule', short: 'Mandelieu', lat: 43.5250, lng: 6.9420, gw: [43.517, 6.946], bunkering: true },
+      { id: 'stemarguerite', country: 'France', name: 'Île Sainte-Marguerite (Lérins anchorage)', short: 'Île Ste-Marguerite', lat: 43.5150, lng: 7.0480, gw: [43.513, 7.052], bunkering: false },
+      { id: 'laguerite', country: 'France', name: 'La Guérite (restaurant), Île Sainte-Marguerite', short: 'La Guérite', lat: 43.5235, lng: 7.0405, gw: [43.528, 7.041], bunkering: false },
       { id: 'cannes', country: 'France', name: 'Vieux Port de Cannes', short: 'Cannes', lat: 43.5503, lng: 7.0132, gw: [43.535, 7.015], bunkering: true },
       { id: 'pierrecanto', country: 'France', name: 'Port Pierre Canto, Cannes', short: 'Pierre Canto', lat: 43.5450, lng: 7.0350, gw: [43.537, 7.041], bunkering: true },
       { id: 'golfejuan', country: 'France', name: 'Port Camille Rayon, Golfe-Juan', short: 'Golfe-Juan', lat: 43.5650, lng: 7.0750, gw: [43.557, 7.079], bunkering: true },
+      { id: 'keller', country: 'France', name: 'Plage Keller (Restaurant Le César), Garoupe Bay, Cap d’Antibes', short: 'Plage Keller', lat: 43.5640, lng: 7.1335, gw: [43.561, 7.138], bunkering: false },
       { id: 'antibes', country: 'France', name: 'Port Vauban, Antibes', short: 'Antibes', lat: 43.5847, lng: 7.1278, gw: [43.580, 7.145], bunkering: true },
       { id: 'nice', country: 'France', name: 'Port Lympia, Nice', short: 'Nice', lat: 43.6950, lng: 7.2850, gw: [43.687, 7.291], bunkering: true },
       { id: 'beaulieu', country: 'France', name: 'Port de Beaulieu-sur-Mer', short: 'Beaulieu', lat: 43.7060, lng: 7.3360, gw: [43.699, 7.344], bunkering: true },
+      { id: 'ezebeach', country: 'France', name: 'Èze-sur-Mer beach', short: 'Èze Beach', lat: 43.7215, lng: 7.3635, gw: [43.718, 7.365], bunkering: false },
       { id: 'capferrat', country: 'France', name: 'Port de Saint-Jean-Cap-Ferrat', short: 'Saint-Jean-Cap-Ferrat', lat: 43.6881, lng: 7.3339, gw: [43.682, 7.345], bunkering: true },
       { id: 'monaco', country: 'Monaco', name: 'Port Hercule, Monaco', short: 'Monaco', lat: 43.7347, lng: 7.4239, gw: [43.728, 7.438], bunkering: true },
       { id: 'fontvieille', country: 'Monaco', name: 'Port de Fontvieille, Monaco', short: 'Fontvieille', lat: 43.7310, lng: 7.4190, gw: [43.723, 7.424], bunkering: true },
@@ -902,6 +906,7 @@
       { id: 'ajaccio', country: 'France', name: 'Port Tino Rossi, Ajaccio (Corsica)', short: 'Ajaccio', lat: 41.9200, lng: 8.7410, gw: [41.911, 8.751], bunkering: true },
 
       // ---------------- ITALY – Liguria ----------------
+      { id: 'balzirossi', country: 'Italy', name: 'Balzi Rossi beach (Spiaggetta dei Balzi Rossi), Grimaldi', short: 'Balzi Rossi', lat: 43.7840, lng: 7.5320, gw: [43.781, 7.534], bunkering: false },
       { id: 'sanremo', country: 'Italy', name: 'Portosole, Sanremo', short: 'Sanremo', lat: 43.8169, lng: 7.7891, gw: [43.805, 7.795], bunkering: true },
       { id: 'imperia', country: 'Italy', name: 'Porto di Imperia (Porto Maurizio)', short: 'Imperia', lat: 43.8790, lng: 8.0220, gw: [43.871, 8.026], bunkering: true },
       { id: 'alassio', country: 'Italy', name: 'Porto Luca Ferrari, Alassio', short: 'Alassio', lat: 43.9965, lng: 8.1740, gw: [43.989, 8.181], bunkering: true },
@@ -2583,6 +2588,7 @@
             ? [...state.manualStopIds]
             : activeHubs.map((h) => h.id);
           currentIds[stopIdx] = e.target.value;
+          recordPortUse(e.target.value);
           state.manualStopIds = currentIds;
           updateDashboard();
         });
@@ -2932,6 +2938,7 @@
     }
 
     window.selectPortFromMap = function (portId, role) {
+      recordPortUse(portId);
       if (role === 'start') {
         state.startPortId = portId;
         state.customStart = null;
@@ -2947,6 +2954,7 @@
     };
 
     window.addFuelStopFromMap = function (portId) {
+      recordPortUse(portId);
       const currentEval = evaluateSpeed(state.speed);
       const currentIds = Array.isArray(state.manualStopIds)
         ? [...state.manualStopIds]
@@ -2959,9 +2967,39 @@
       updateDashboard();
     };
 
+    // ---- Favourites & recently used ----
+    // Saint-Jean-Cap-Ferrat is always pinned first, followed by the 9 most recently used ports.
+    // Usage is remembered in this browser (localStorage); the defaults below seed the list.
+    const PINNED_PORT_ID = 'capferrat';
+    const DEFAULT_RECENT_PORTS = ['monaco', 'beaulieu', 'ezebeach', 'nice', 'antibes', 'keller', 'cannes', 'laguerite', 'stemarguerite'];
+    const RECENT_KEY = 'wajer55.recentPorts';
+    function loadRecentPorts() {
+      let list = null;
+      try { list = JSON.parse(localStorage.getItem(RECENT_KEY) || 'null'); } catch (e) { list = null; }
+      if (!Array.isArray(list)) list = DEFAULT_RECENT_PORTS.slice();
+      const valid = list.filter((id) => id !== PINNED_PORT_ID && MED_PORTS.some((p) => p.id === id));
+      for (const id of DEFAULT_RECENT_PORTS) { if (valid.length >= 9) break; if (!valid.includes(id)) valid.push(id); }
+      return valid.slice(0, 9);
+    }
+    function recordPortUse(id) {
+      if (!id || id === 'custom' || id === PINNED_PORT_ID || !MED_PORTS.some((p) => p.id === id)) return;
+      const list = [id, ...loadRecentPorts().filter((x) => x !== id)].slice(0, 9);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) { /* storage unavailable */ }
+      populatePortDropdowns();
+    }
+    function favouritePorts() {
+      return [PINNED_PORT_ID, ...loadRecentPorts()].map((id) => MED_PORTS.find((p) => p.id === id)).filter(Boolean);
+    }
+
     function groupedPortOptions(ports, labelFn, selectedId = null) {
+      const favs = favouritePorts().filter((p) => ports.includes(p));
+      const favGroup = favs.length
+        ? `<optgroup label="★ Favourites & recent">${favs
+            .map((p) => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${p.id === PINNED_PORT_ID ? '★ ' : ''}${labelFn(p)}</option>`)
+            .join('')}</optgroup>`
+        : '';
       const order = ['Spain', 'France', 'Monaco', 'Italy', 'Malta', 'Croatia', 'Montenegro', 'Albania', 'Greece', 'Turkey'];
-      return order
+      const rest = order
         .map((country) => {
           const list = ports.filter((p) => p.country === country);
           if (!list.length) return '';
@@ -2971,6 +3009,7 @@
           return `<optgroup label="${country}">${opts}</optgroup>`;
         })
         .join('');
+      return favGroup + rest;
     }
 
     function populatePortDropdowns() {
@@ -2980,8 +3019,8 @@
       };
       els.startPortSelect.innerHTML = buildOptions('📍 Custom Map Pin (Departure)');
       els.endPortSelect.innerHTML = buildOptions('📍 Custom Map Pin (Destination)');
-      els.startPortSelect.value = state.startPortId;
-      els.endPortSelect.value = state.endPortId;
+      els.startPortSelect.value = state.customStart ? 'custom' : state.startPortId;
+      els.endPortSelect.value = state.customEnd ? 'custom' : state.endPortId;
     }
 
     function setMapClickTarget(target) {
@@ -3459,6 +3498,7 @@
     els.startPortSelect.addEventListener('change', (e) => {
       if (e.target.value !== 'custom') {
         state.startPortId = e.target.value;
+        recordPortUse(e.target.value);
         state.customStart = null;
         syncDistanceFromPorts(1.0);
         updateDashboard();
@@ -3467,6 +3507,7 @@
     els.endPortSelect.addEventListener('change', (e) => {
       if (e.target.value !== 'custom') {
         state.endPortId = e.target.value;
+        recordPortUse(e.target.value);
         state.customEnd = null;
         syncDistanceFromPorts(1.0);
         updateDashboard();
