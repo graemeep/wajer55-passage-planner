@@ -1078,6 +1078,9 @@
       { id: 'kas', country: 'Turkey', name: 'Setur Kaş Marina', short: 'Kaş', lat: 36.2020, lng: 29.6340, gw: [36.195, 29.630], bunkering: true },
       { id: 'kemer', country: 'Turkey', name: 'Kemer Marina', short: 'Kemer', lat: 36.6000, lng: 30.5700, gw: [36.595, 30.581], bunkering: true },
       { id: 'antalya', country: 'Turkey', name: 'Setur Antalya Marina', short: 'Antalya', lat: 36.8320, lng: 30.6100, gw: [36.829, 30.621], bunkering: true },
+      { id: 'canakkale', country: 'Turkey', name: 'Çanakkale Marina (Dardanelles)', short: 'Çanakkale', lat: 40.1520, lng: 26.4040, gw: [40.153, 26.394], bunkering: true },
+      { id: 'atakoy', country: 'Turkey', name: 'Ataköy Marina, İstanbul', short: 'İstanbul (Ataköy)', lat: 40.9700, lng: 28.8620, gw: [40.964, 28.862], bunkering: true },
+      { id: 'kalamis', country: 'Turkey', name: 'Setur Kalamış Marina, İstanbul', short: 'İstanbul (Kalamış)', lat: 40.9770, lng: 29.0400, gw: [40.971, 29.034], bunkering: true },
       { id: 'alanya', country: 'Turkey', name: 'Alanya Marina', short: 'Alanya', lat: 36.5290, lng: 32.0350, gw: [36.524, 32.026], bunkering: true },
     ];
 
@@ -1111,7 +1114,9 @@
         [42.28, 18.84], [42.10, 19.10], [41.87, 19.35], [41.30, 19.45], [40.80, 19.38],
         [40.45, 19.48], [40.00, 19.80], [39.60, 20.15],
         // Greece – Ionian, Peloponnese, Attica, Evia, Thessaly, Macedonia, Thrace
-        [39.50, 20.25], [39.15, 20.60], [38.95, 20.75], [38.32, 21.25], [38.25, 21.73],
+        [39.50, 20.25], [39.15, 20.60], [38.95, 20.75], [38.32, 21.25],
+        [38.37, 21.80], [38.37, 22.25], [38.33, 22.60], [38.18, 22.95], [38.05, 23.12], [37.96, 22.98],
+        [37.94, 22.95], [38.01, 22.75], [38.08, 22.63], [38.25, 22.08], [38.30, 21.79], [38.25, 21.73],
         [37.95, 21.15], [37.65, 21.32], [36.92, 21.70], [36.72, 21.88], [36.78, 22.10],
         [36.45, 22.48], [36.80, 22.55], [36.43, 23.20], [36.75, 23.05], [37.50, 22.75],
         [37.35, 23.15], [37.94, 23.00], [37.95, 23.63], [37.65, 24.00], [38.00, 24.05],
@@ -1161,6 +1166,8 @@
       [
         [40.56, 14.26], [40.54, 14.25], [40.54, 14.20], [40.56, 14.21]
       ],
+      // Sea of Marmara (water inside the Turkish land outline – even-odd hole)
+      [[40.45, 26.70], [40.65, 27.30], [40.98, 28.00], [41.00, 28.98], [40.75, 29.90], [40.55, 29.00], [40.35, 28.00], [40.35, 27.30]],
       // Malta & Gozo
       [[35.99, 14.33], [35.92, 14.57], [35.82, 14.56], [35.80, 14.45], [35.88, 14.35]],
       [[36.08, 14.19], [36.05, 14.33], [36.02, 14.29], [36.04, 14.18]],
@@ -1207,7 +1214,7 @@
     // exactly against every coastline edge for >= the chosen minimum clearance (default 100 m).
     // ===================================================================================
     const COAST_BBOX = { latMin: 34.0, latMax: 46.8, lngMin: -7.0, lngMax: 33.5 };
-    const GRID_RES = 0.01;          // degrees (~0.6 NM N–S, ~0.45 NM E–W)
+    const GRID_RES = 0.01;          // degrees (~0.6 NM N–S, ~0.45 NM E–W); narrow water handled by exact move checks
     const BUCKET = 0.1;             // spatial-hash bucket size (deg)
     const BAND = 0.02;              // latitude band for land parity test (deg)
     const NM_PER_M = 1 / 1852;
@@ -1460,34 +1467,88 @@
       return segmentClearance(a[0], a[1], b[0], b[1], clearNM + 1e-9) >= clearNM;
     }
 
+    // --- Named channel transits ---------------------------------------------------------
+    // Centre-line lanes through straits/canals that the coastline data may close or render too
+    // narrow. waiveClearance: the channel is physically narrower than the clearance rule allows.
+    const CHANNEL_TRANSITS = [
+      {
+        id: 'messina', name: 'Strait of Messina', waiveClearance: false,
+        pts: [[38.300, 15.660], [38.250, 15.668], [38.210, 15.630], [38.150, 15.605], [38.070, 15.600], [37.990, 15.600]]
+      },
+      {
+        id: 'corinth', name: 'Corinth Canal', waiveClearance: true,
+        pts: [[37.952, 22.945], [37.9465, 22.9555], [37.9155, 23.0075], [37.910, 23.018]]
+      },
+      {
+        id: 'dardanelles', name: 'Dardanelles', waiveClearance: false,
+        pts: [[40.000, 26.150], [40.030, 26.200], [40.085, 26.300], [40.120, 26.360], [40.150, 26.393],
+              [40.190, 26.410], [40.230, 26.440], [40.300, 26.545], [40.360, 26.625], [40.410, 26.690], [40.460, 26.760]]
+      }
+    ];
+    const channelPortalCache = new Map();
+
+    function polylineNM(pts) {
+      let d = 0;
+      for (let i = 1; i < pts.length; i++) d += calcGeodesicNM(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+      return d;
+    }
+
+    // Grid cells at each end of every channel (null if the channel can't be joined to open water)
+    function getChannelPortals(clearNM) {
+      const key = `${clearNM.toFixed(4)}|${Coast.source}`;
+      if (channelPortalCache.has(key)) return channelPortalCache.get(key);
+      const maxCells = Math.ceil(3 / (GRID_RES * 60)); // look no more than ~3 NM from each channel mouth
+      const list = CHANNEL_TRANSITS.map((ch) => {
+        const first = ch.pts[0], last = ch.pts[ch.pts.length - 1];
+        const pA = snapToFreeCell(first[0], first[1], clearNM, maxCells);
+        const pB = snapToFreeCell(last[0], last[1], clearNM, maxCells);
+        if (!pA || !pB) return null;
+        const cA = cellCenter(pA[0], pA[1]), cB = cellCenter(pB[0], pB[1]);
+        const cost = calcGeodesicNM(cA[0], cA[1], first[0], first[1]) + polylineNM(ch.pts) + calcGeodesicNM(last[0], last[1], cB[0], cB[1]);
+        return { ch, idxA: pA[0] * GRID_COLS + pA[1], idxB: pB[0] * GRID_COLS + pB[1], cost };
+      }).filter(Boolean);
+      channelPortalCache.set(key, list);
+      return list;
+    }
+
     // --- Sea grid ---
+    // Cell states: 1 = open water (whole cell clear), 3 = narrow water (centre clear; moves checked exactly), 2 = blocked
     function cellCenter(row, col) {
       return [COAST_BBOX.latMin + (row + 0.5) * GRID_RES, COAST_BBOX.lngMin + (col + 0.5) * GRID_RES];
     }
     function cellOf(lat, lng) {
       return [Math.floor((lat - COAST_BBOX.latMin) / GRID_RES), Math.floor((lng - COAST_BBOX.lngMin) / GRID_RES)];
     }
-    function isCellFree(row, col, clearNM) {
-      if (row < 1 || col < 1 || row >= GRID_ROWS - 1 || col >= GRID_COLS - 1) return false;
+    function cellState(row, col, clearNM) {
+      if (row < 1 || col < 1 || row >= GRID_ROWS - 1 || col >= GRID_COLS - 1) return 2;
       const key = clearNM.toFixed(4);
       let cache = Coast.cellCache.get(key);
-      if (!cache) { cache = new Int8Array(GRID_ROWS * GRID_COLS); Coast.cellCache.set(key, cache); }
+      if (!cache) {
+        Coast.cellCache.clear(); // keep memory bounded: one clearance setting cached at a time
+        cache = new Int8Array(GRID_ROWS * GRID_COLS);
+        Coast.cellCache.set(key, cache);
+      }
       const idx = row * GRID_COLS + col;
-      if (cache[idx]) return cache[idx] === 1;
+      if (cache[idx]) return cache[idx];
       const [lat, lng] = cellCenter(row, col);
       const cosLat = Math.cos((lat * Math.PI) / 180);
       const halfDiagNM = 0.5 * Math.hypot(GRID_RES * 60, GRID_RES * 60 * cosLat);
-      const need = clearNM + halfDiagNM;   // whole cell (and any move to a neighbour) stays clear
-      const free = coastDistNM(lat, lng, need) >= need && !isOnLand(lat, lng);
-      cache[idx] = free ? 1 : 2;
-      return free;
+      const wide = clearNM + halfDiagNM;
+      const d = coastDistNM(lat, lng, wide);
+      let st;
+      if (d < clearNM || isOnLand(lat, lng)) st = 2;
+      else st = d >= wide ? 1 : 3;
+      cache[idx] = st;
+      return st;
+    }
+    function isCellFree(row, col, clearNM) {
+      return cellState(row, col, clearNM) !== 2;
     }
 
     // Nearest free cell reachable from point without crossing the coastline
     function snapToFreeCell(lat, lng, clearNM, maxRadiusCells = 400) {
       const [r0, c0] = cellOf(lat, lng);
       const pointOnLand = isOnLand(lat, lng);
-      const S = Coast.segs;
       for (let rad = 0; rad <= maxRadiusCells; rad++) {
         let best = null, bestD = Infinity;
         for (let dr = -rad; dr <= rad; dr++) for (let dc = -rad; dc <= rad; dc++) {
@@ -1531,13 +1592,17 @@
       }
     }
 
+    // A* over the sea grid with channel-transit shortcuts.
+    // Returns { cells: [[r,c],...], via: [null | {portal, reverse}, ...] } or null.
     function aStarGrid(startRC, endRC, clearNM, bounds) {
       const { rMin, rMax, cMin, cMax } = bounds;
       const W = cMax - cMin + 1, H = rMax - rMin + 1;
       const g = new Float32Array(W * H).fill(Infinity);
       const parent = new Int32Array(W * H).fill(-1);
       const closed = new Uint8Array(W * H);
+      const via = new Map();
       const loc = (r, c) => (r - rMin) * W + (c - cMin);
+      const inBounds = (r, c) => r >= rMin && r <= rMax && c >= cMin && c <= cMax;
       const latOf = (r) => COAST_BBOX.latMin + (r + 0.5) * GRID_RES;
       const [er, ec] = endRC;
       const endLat = latOf(er);
@@ -1545,11 +1610,23 @@
         const cosL = Math.cos((((latOf(r) + endLat) / 2) * Math.PI) / 180);
         return Math.hypot((r - er) * GRID_RES * 60, (c - ec) * GRID_RES * 60 * cosL);
       };
+      // Channel shortcuts keyed by local index
+      const jumps = new Map();
+      getChannelPortals(clearNM).forEach((p) => {
+        const ra = Math.floor(p.idxA / GRID_COLS), ca = p.idxA % GRID_COLS;
+        const rb = Math.floor(p.idxB / GRID_COLS), cb = p.idxB % GRID_COLS;
+        if (!inBounds(ra, ca) || !inBounds(rb, cb)) return;
+        const la = loc(ra, ca), lb = loc(rb, cb);
+        if (!jumps.has(la)) jumps.set(la, []);
+        if (!jumps.has(lb)) jumps.set(lb, []);
+        jumps.get(la).push({ to: lb, r: rb, c: cb, cost: p.cost, portal: p, reverse: false });
+        jumps.get(lb).push({ to: la, r: ra, c: ca, cost: p.cost, portal: p, reverse: true });
+      });
       const heap = new MinHeap();
       const s = loc(startRC[0], startRC[1]);
+      const goal = loc(er, ec);
       g[s] = 0;
       heap.push(h(startRC[0], startRC[1]) * 1.1, s);
-      const goal = loc(er, ec);
       const nbrs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
       let expanded = 0;
       while (heap.size) {
@@ -1559,25 +1636,40 @@
         if (cur === goal) break;
         if (++expanded > 2500000) return null;
         const r = rMin + Math.floor(cur / W), c = cMin + (cur % W);
+        const curSt = cellState(r, c, clearNM);
         const cosL = Math.cos((latOf(r) * Math.PI) / 180);
         for (const [dr, dc] of nbrs) {
           const nr = r + dr, nc = c + dc;
-          if (nr < rMin || nr > rMax || nc < cMin || nc > cMax) continue;
+          if (!inBounds(nr, nc)) continue;
           const n = loc(nr, nc);
           if (closed[n]) continue;
-          if (!isCellFree(nr, nc, clearNM)) { closed[n] = 1; continue; }
-          const step = Math.hypot(dr * GRID_RES * 60, dc * GRID_RES * 60 * cosL);
-          const ng = g[cur] + step;
-          if (ng < g[n]) { g[n] = ng; parent[n] = cur; heap.push(ng + h(nr, nc) * 1.1, n); }
+          const nSt = cellState(nr, nc, clearNM);
+          if (nSt === 2) { closed[n] = 1; continue; }
+          // In narrow water (channels between islands), check the move itself against the coastline
+          if ((curSt === 3 || nSt === 3) && !isSegmentClear(cellCenter(r, c), cellCenter(nr, nc), clearNM)) continue;
+          const ng = g[cur] + Math.hypot(dr * GRID_RES * 60, dc * GRID_RES * 60 * cosL);
+          if (ng < g[n]) { g[n] = ng; parent[n] = cur; via.delete(n); heap.push(ng + h(nr, nc) * 1.1, n); }
+        }
+        const js = jumps.get(cur);
+        if (js) {
+          for (const j of js) {
+            if (closed[j.to]) continue;
+            const ng = g[cur] + j.cost;
+            if (ng < g[j.to]) {
+              g[j.to] = ng; parent[j.to] = cur; via.set(j.to, { portal: j.portal, reverse: j.reverse });
+              heap.push(ng + h(j.r, j.c) * 1.1, j.to);
+            }
+          }
         }
       }
       if (parent[goal] === -1 && goal !== s) return null;
-      const path = [];
+      const cells = [], vias = [];
       for (let p = goal; p !== -1; p = parent[p]) {
-        path.push(cellCenter(rMin + Math.floor(p / W), cMin + (p % W)));
+        cells.push([rMin + Math.floor(p / W), cMin + (p % W)]);
+        vias.push(via.get(p) || null);
         if (p === s) break;
       }
-      return path.reverse();
+      return { cells: cells.reverse(), via: vias.reverse() };
     }
 
     // Greedy line-of-sight smoothing with exact clearance checks
@@ -1586,10 +1678,8 @@
       const out = [pts[0]];
       let i = 0;
       while (i < pts.length - 1) {
-        // binary-search-ish: try far first in shrinking jumps
-        let j = pts.length - 1;
         let best = i + 1;
-        let lo = i + 1, hi = j;
+        let lo = i + 1, hi = pts.length - 1;
         if (isSegmentClear(pts[i], pts[hi], clearNM)) best = hi;
         else {
           while (lo < hi - 1) {
@@ -1597,8 +1687,7 @@
             if (isSegmentClear(pts[i], pts[mid], clearNM)) lo = mid; else hi = mid;
           }
           best = lo;
-          // walk forward a little in case clearance is non-monotonic
-          for (let k = best + 1; k < Math.min(pts.length, best + 30); k++) {
+          for (let k = best + 1; k < Math.min(pts.length, best + 40); k++) {
             if (isSegmentClear(pts[i], pts[k], clearNM)) best = k;
           }
         }
@@ -1608,31 +1697,67 @@
       return out;
     }
 
+    // Returns { pts, exempt[] (per segment: harbour approach or channel transit), ok, channels[] }
     function routeSeaPath(gateA, gateB, clearNM) {
-      // Direct line already clear?
-      if (isSegmentClear(gateA, gateB, clearNM)) return { pts: [gateA, gateB], ok: true };
+      if (isSegmentClear(gateA, gateB, clearNM)) return { pts: [gateA, gateB], exempt: [false], ok: true, channels: [] };
       const sRC = snapToFreeCell(gateA[0], gateA[1], clearNM);
       const eRC = snapToFreeCell(gateB[0], gateB[1], clearNM);
-      if (!sRC || !eRC) return { pts: [gateA, gateB], ok: false };
-      let path = null;
-      const pad = [80, 250, 100000];
-      for (const p of pad) {
+      if (!sRC || !eRC) return { pts: [gateA, gateB], exempt: [false], ok: false, channels: [] };
+      let res = null;
+      for (const p of [80, 250, 1000000]) {
         const bounds = {
           rMin: Math.max(1, Math.min(sRC[0], eRC[0]) - p), rMax: Math.min(GRID_ROWS - 2, Math.max(sRC[0], eRC[0]) + p),
           cMin: Math.max(1, Math.min(sRC[1], eRC[1]) - p), cMax: Math.min(GRID_COLS - 2, Math.max(sRC[1], eRC[1]) + p)
         };
-        path = aStarGrid(sRC, eRC, clearNM, bounds);
-        if (path) break;
+        res = aStarGrid(sRC, eRC, clearNM, bounds);
+        if (res) break;
       }
-      if (!path) return { pts: [gateA, gateB], ok: false };
-      // Anchor: gateway joins its snapped cell; allow smoothing to start from the gateway if it is itself clear
-      const startClear = coastDistNM(gateA[0], gateA[1], clearNM) >= clearNM && !isOnLand(gateA[0], gateA[1]);
-      const endClear = coastDistNM(gateB[0], gateB[1], clearNM) >= clearNM && !isOnLand(gateB[0], gateB[1]);
-      const raw = [...(startClear ? [gateA] : []), ...path, ...(endClear ? [gateB] : [])];
-      let sm = smoothPath(raw, clearNM);
-      sm = smoothPath(sm.slice().reverse(), clearNM).reverse();
-      const pts = [...(startClear ? [] : [gateA]), ...sm, ...(endClear ? [] : [gateB])];
-      return { pts, ok: true, approachStart: !startClear, approachEnd: !endClear };
+      if (!res) return { pts: [gateA, gateB], exempt: [false], ok: false, channels: [] };
+
+      const firstC = cellCenter(...res.cells[0]), lastC = cellCenter(...res.cells[res.cells.length - 1]);
+      const startClear = isSegmentClear(gateA, firstC, clearNM);
+      const endClear = isSegmentClear(lastC, gateB, clearNM);
+
+      // Split the cell path into open-water pieces and channel transits
+      const pieces = [];
+      let cur = [...(startClear ? [gateA] : []), cellCenter(...res.cells[0])];
+      const channels = [];
+      for (let k = 1; k < res.cells.length; k++) {
+        const centre = cellCenter(...res.cells[k]);
+        const v = res.via[k];
+        if (v) {
+          pieces.push({ type: 'sea', pts: cur });
+          const lane = v.reverse ? v.portal.ch.pts.slice().reverse() : v.portal.ch.pts;
+          pieces.push({ type: 'channel', ch: v.portal.ch, pts: [cur[cur.length - 1], ...lane, centre] });
+          channels.push(v.portal.ch.name);
+          cur = [centre];
+        } else cur.push(centre);
+      }
+      if (endClear) cur.push(gateB);
+      pieces.push({ type: 'sea', pts: cur });
+
+      const pts = [], exempt = [];
+      const append = (p, ex) => {
+        if (pts.length) {
+          const l = pts[pts.length - 1];
+          if (l[0] === p[0] && l[1] === p[1]) return;
+          exempt.push(ex);
+        }
+        pts.push(p);
+      };
+      if (!startClear) append(gateA, true);
+      pieces.forEach((pc, pi) => {
+        if (pc.type === 'sea') {
+          let sm = smoothPath(pc.pts, clearNM);
+          sm = smoothPath(sm.slice().reverse(), clearNM).reverse();
+          // the link from an un-clear harbour gateway to the first open-water cell is part of the approach
+          sm.forEach((p, k) => append(p, pi === 0 && k === 0 && !startClear));
+        } else {
+          pc.pts.forEach((p) => append(p, true));
+        }
+      });
+      if (!endClear) append(gateB, true);
+      return { pts, exempt, ok: true, channels };
     }
 
     function getSafeHarbourGateway(node) {
@@ -1666,16 +1791,20 @@
         totalNM += calcGeodesicNM(fullTrack[i][0], fullTrack[i][1], fullTrack[i + 1][0], fullTrack[i + 1][1]);
       }
 
-      // Verify every offshore segment (harbour approach segments excluded) and record the tightest clearance
-      const offPts = sea.pts.slice(sea.approachStart ? 1 : 0, sea.pts.length - (sea.approachEnd ? 1 : 0));
+      // Verify every offshore segment (harbour approaches and named channel transits excluded)
       let minClearNM = 5;
-      for (let i = 0; i < offPts.length - 1; i++) {
-        minClearNM = Math.min(minClearNM, segmentClearance(offPts[i][0], offPts[i][1], offPts[i + 1][0], offPts[i + 1][1], 5));
+      const offshoreSegments = [];
+      for (let i = 0; i < sea.pts.length - 1; i++) {
+        if (sea.exempt[i]) continue;
+        const a = sea.pts[i], b = sea.pts[i + 1];
+        offshoreSegments.push([a, b]);
+        minClearNM = Math.min(minClearNM, segmentClearance(a[0], a[1], b[0], b[1], 5));
       }
       const result = {
         track: fullTrack,
         offshoreWaypoints: sea.pts.slice(1, -1),
-        offshoreTrack: offPts,
+        offshoreSegments,
+        channels: sea.channels,
         safeDistanceNM: totalNM,
         routeOk: sea.ok && minClearNM >= clearNM - 1e-6,
         minClearanceNM: minClearNM
@@ -1953,7 +2082,8 @@
             safeTrack: safeLeg.track,
             offshoreWaypoints: safeLeg.offshoreWaypoints,
             routeOk: safeLeg.routeOk,
-            offshoreTrack: safeLeg.offshoreTrack,
+            offshoreSegments: safeLeg.offshoreSegments,
+            channels: safeLeg.channels,
             minClearanceNM: safeLeg.minClearanceNM,
             distance: legDist,
             legHeading,
@@ -2374,7 +2504,8 @@
                 </div>
                 <div class="text-[10px] font-mono mt-0.5 ${leg.routeOk ? 'text-cyan-600 dark:text-cyan-400' : 'text-rose-500 font-semibold'}">
                   ${leg.routeOk
-                    ? `Closest approach to land: ${formatClearance(leg.minClearanceNM)} (min ${clearanceLabel()}) • ${(leg.offshoreWaypoints || []).length} WPT`
+                    ? `Closest approach to land: ${formatClearance(leg.minClearanceNM)} (min ${clearanceLabel()}) • ${(leg.offshoreWaypoints || []).length} WPT` +
+                      ((leg.channels || []).length ? ` • via ${leg.channels.join(', ')}${leg.channels.includes('Corinth Canal') ? ' (canal: clearance waived, transit dues & booking apply)' : ''}` : '')
                     : '⚠ No track found meeting the clearance – check route manually'}
                 </div>
               </td>
@@ -2709,6 +2840,17 @@
         dashArray: '8, 6',
         opacity: 0.95
       }).addTo(mapRouteLayer);
+
+      // Highlight named channel transits (Messina, Corinth Canal, Dardanelles)
+      (res.legs || []).forEach((leg) => {
+        (leg.channels || []).forEach((name) => {
+          const ch = CHANNEL_TRANSITS.find((c) => c.name === name);
+          if (!ch) return;
+          L.polyline(ch.pts, { color: '#F59E0B', weight: 4, opacity: 0.9 })
+            .bindPopup(`<div style="font-size:11px;"><strong>${ch.name}</strong><br/>${ch.waiveClearance ? 'Canal transit – too narrow for the shore-clearance rule; transit dues & booking apply.' : 'Channel transit along the centre line.'}</div>`)
+            .addTo(mapRouteLayer);
+        });
+      });
 
       // Plot Offshore Safe-Clearance Waypoint Markers (>= 100 yds from shore)
       (res.legs || []).forEach((leg) => {
